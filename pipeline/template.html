@@ -91,7 +91,7 @@ select{font:500 14px var(--body);color:var(--ink);background:var(--surface);bord
   </div>
   <div class="ctl"><span class="lab">Measure chatter by</span>
     <div class="seg" id="chan" role="group" aria-label="Chatter measure">
-      <button data-c="both">Both</button><button data-c="repos">Repositories</button><button data-c="issues">Issues</button>
+      <button data-c="both">All</button><button data-c="repos">Repositories</button><button data-c="issues">Issues</button><button data-c="hn">Hacker News</button>
     </div>
   </div>
   <div class="ctl"><span class="lab">Count evidence</span>
@@ -193,7 +193,7 @@ a.sc:hover{border-color:var(--ink);color:var(--ink)}
 
 <style>
 .ledger{display:flex;flex-direction:column;margin-top:12px}
-.lrow{display:grid;grid-template-columns:minmax(150px,1.2fr) 74px 56px 56px minmax(140px,2fr) minmax(230px,1fr);gap:4px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.lrow{display:grid;grid-template-columns:minmax(150px,1.2fr) 74px 52px 52px 40px minmax(130px,2fr) minmax(230px,1fr);gap:4px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .lrow.head{border-top:0;font-size:12px;color:var(--ink2);font-weight:500;padding-bottom:4px}
 .lname{font-weight:600;min-width:0}
 .lname small{display:block;font-weight:400;color:var(--ink2);font-size:12px}
@@ -205,12 +205,12 @@ a.sc:hover{border-color:var(--ink);color:var(--ink)}
 .verdict{white-space:nowrap}.chip{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 9px;white-space:nowrap}
 .chip.loud{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .chip.quiet{border-color:var(--ink);border-style:dashed}
-@media (max-width:720px){.lrow{grid-template-columns:1fr auto auto auto}.lrow .gapcell,.lrow .verdict{grid-column:1/-1}.lrow.head{display:none}}
+@media (max-width:720px){.lrow{grid-template-columns:1fr auto auto auto auto}.lrow .gapcell,.lrow .verdict{grid-column:1/-1}.lrow.head{display:none}}
 </style>
 <section class="panel" id="ledger">
   <h2>The ledger</h2>
   <p class="sub" id="ledgerSum"></p>
-  <p class="sub">The gap is each vulnerability's chatter rank minus its evidence rank among these <span id="nEv"></span>, in percentile points. Chatter columns show repositories, then issues. Bars to the right were louder than their evidence. Bars to the left are the ones that hurt quietly.</p>
+  <p class="sub">The gap is each vulnerability's chatter rank minus its evidence rank among these <span id="nEv"></span>, in percentile points. Chatter columns show repositories, issues and Hacker News mentions. Bars to the right were louder than their evidence. Bars to the left are the ones that hurt quietly.</p>
   <div class="ledger" id="ledgerRows"></div>
 </section>
 
@@ -255,7 +255,7 @@ a.sc:hover{border-color:var(--ink);color:var(--ink)}
 
 <style>
 .scroll{overflow-x:auto;margin-top:12px}
-table{border-collapse:collapse;width:100%;font-size:13px;min-width:1480px}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:1700px}
 th,td{text-align:left;padding:6px 10px 6px 0;border-top:1px solid var(--line);white-space:nowrap;vertical-align:top}
 thead th{border-top:0;color:var(--ink2);font-weight:500;font-size:12px}
 td.r,th.r{text-align:right}
@@ -264,7 +264,7 @@ td.r,th.r{text-align:right}
   <h2>All the data</h2>
   <p class="sub">Every figure on this page comes from these rows. A dash means the source has no value. An asterisk marks a vulnerability younger than the window.</p>
   <div class="scroll"><table id="tbl"><thead><tr>
-    <th>Name</th><th>CVE</th><th>Published</th><th class="r">CVSS</th><th>On KEV</th><th>Ransomware use</th><th>SSVC exploitation</th><th>Automatable</th><th>SSVC dated</th><th>KEV due</th><th class="r">EPSS day 3</th><th class="r">EPSS now</th><th class="r">Repos in window</th><th class="r">Repos all time</th><th class="r">Issues in window</th><th class="r">Issues all time</th><th>Nuclei template</th><th class="r">Metasploit modules</th><th class="r">Rungs</th><th class="r">Gap</th>
+    <th>Name</th><th>CVE</th><th>Published</th><th class="r">CVSS</th><th>On KEV</th><th>Ransomware use</th><th>SSVC exploitation</th><th>Automatable</th><th>SSVC dated</th><th>KEV due</th><th class="r">EPSS day 3</th><th class="r">EPSS now</th><th class="r">Repos in window</th><th class="r">Repos all time</th><th class="r">Issues in window</th><th class="r">Issues all time</th><th class="r">HN in window</th><th class="r">HN all time</th><th class="r">News articles</th><th>Nuclei template</th><th class="r">Metasploit modules</th><th class="r">Rungs</th><th class="r">Gap</th>
   </tr></thead><tbody></tbody></table></div>
 </section>
 
@@ -292,9 +292,10 @@ td.r,th.r{text-align:right}
     <div>
       <h3>Noise</h3>
       <ul>
-        <li>Two channels. Repositories: public GitHub repositories that name the CVE, by creation day. These are proofs of concept, scanners, detection rules and copies of all three. Issues: GitHub issues that name the CVE, by the day opened. These are mostly people asking whether they are affected and tracking fixes.</li>
-        <li>Both is the average of the two percentile ranks. Pull requests are left out because automated dependency updates swamp them.</li>
-        <li>Still missing: news articles, social posts, branded domains, honeypot hits and counts of exposed servers. None had an open feed reachable when this was built.</li>
+        <li>Three channels, all searched by CVE id. Repositories: public GitHub repositories that name the CVE, by creation day. These are proofs of concept, scanners, detection rules and copies of all three. Issues: GitHub issues that name the CVE, by the day opened. These are mostly people asking whether they are affected and tracking fixes. Hacker News: stories and comments that name the CVE. Posts that use only the nickname are not counted, so these numbers are small.</li>
+        <li>All is the average of the percentile ranks of the channels available in this build. Pull requests are left out because automated dependency updates swamp them.</li>
+        <li id="extraStatus"></li>
+        <li>Still missing: other social platforms, branded domains, honeypot hits and counts of exposed servers. Exposure counts need a Shodan key, which this project does not have yet.</li>
         <li>Both channels favour open-source software. Bugs in closed appliances such as NetScaler or MOVEit draw little on GitHub however badly they are exploited.</li>
         <li>Deleted repositories and issues are not counted.</li>
       </ul>
@@ -343,7 +344,7 @@ const el = (tag, cls, text) => { const x=document.createElement(tag); if(cls) x.
 const NS='http://www.w3.org/2000/svg';
 const sv = (tag, attrs, text) => { const x=document.createElementNS(NS,tag); for(const k in attrs) x.setAttribute(k,attrs[k]); if(text!=null) x.textContent=text; return x; };
 let state = {w:14, a:'PHP2Shell', b:'NemesIIS', c:'both', m:'date', g:'NemesIIS', r:'ALL'};
-try{ const s=JSON.parse(localStorage.getItem('snr-state')||'null'); if(s&&byName[s.a]&&byName[s.b]&&[5,14,30,'all'].includes(s.w)) state=Object.assign(state,s); if(!['both','repos','issues'].includes(state.c)) state.c='both'; if(!['date','window'].includes(state.m)) state.m='date'; if(!PB.events[state.g]) state.g=Object.keys(PB.events)[0]; if(!['ALL','SA','IR','DF','DE'].includes(state.r)) state.r='ALL'; }catch(e){}
+try{ const s=JSON.parse(localStorage.getItem('snr-state')||'null'); if(s&&byName[s.a]&&byName[s.b]&&[5,14,30,'all'].includes(s.w)) state=Object.assign(state,s); if(!['both','repos','issues','hn'].includes(state.c)) state.c='both'; if(!['date','window'].includes(state.m)) state.m='date'; if(!PB.events[state.g]) state.g=Object.keys(PB.events)[0]; if(!['ALL','SA','IR','DF','DE'].includes(state.r)) state.r='ALL'; }catch(e){}
 const save=()=>{ try{localStorage.setItem('snr-state',JSON.stringify(state));}catch(e){} };
 
 const W = () => state.w==='all' ? Infinity : state.w;
@@ -351,6 +352,9 @@ const chatter = (e,w) => e.days.filter(d=>d<=w).length;
 const partial = (e,w) => isFinite(w) && e.age < w;
 const nf = v => v.toLocaleString('en-US');
 const issues = e => e.iss[String(state.w)];
+const HN_OK = EV.every(e=>e.hn);
+const hnc = e => e.hn ? e.hn[String(state.w)] : null;
+if(!HN_OK && state.c==='hn') state.c='both';
 const onKev = e => e.kev!==null && (state.m==='date' || e.kevDay<=W());
 const rungList = e => { const k=onKev(e); return [k, k && e.kevDay<=7, k && e.auto, k && e.ransom]; };
 const rungs = e => rungList(e).filter(Boolean).length;
@@ -362,8 +366,9 @@ const f2 = v => v==null ? '—' : v.toFixed(2);
 const signed = v => (v>0?'+':v<0?'−':'')+Math.abs(Math.round(v));
 function scored(){
   const w=W(), rep=EV.map(e=>chatter(e,w)), iss=EV.map(issues), rg=EV.map(rungs), p1=pct(rep), p2=pct(iss), pr=pct(rg);
-  const pc=EV.map((e,i)=>state.c==='repos'?p1[i]:state.c==='issues'?p2[i]:(p1[i]+p2[i])/2);
-  return EV.map((e,i)=>({e, rep:rep[i], iss:iss[i], rg:rg[i], noise:pc[i], gap:pc[i]-pr[i], part:partial(e,w)}));
+  const p3=HN_OK?pct(EV.map(hnc)):null;
+  const pc=EV.map((e,i)=>state.c==='repos'?p1[i]:state.c==='issues'?p2[i]:state.c==='hn'?p3[i]:(HN_OK?(p1[i]+p2[i]+p3[i])/3:(p1[i]+p2[i])/2));
+  return EV.map((e,i)=>({e, rep:rep[i], iss:iss[i], hn:hnc(e), rg:rg[i], noise:pc[i], gap:pc[i]-pr[i], part:partial(e,w)}));
 }
 const verdict = g => g>=25 ? ['Louder than the evidence','loud'] : g<=-25 ? ['Quieter than the evidence','quiet'] : ['In proportion',''];
 
@@ -386,6 +391,8 @@ function card(host, e){
   add('Evidence rungs', rungs(e)+' of 4');
   add('Repositories, '+(partial(e,w)?'first '+e.age+' days so far':winLabel()), nf(c));
   add('Issues opened, same period', nf(issues(e)));
+  add('Hacker News mentions, same period', e.hn?nf(hnc(e)):'unavailable this build');
+  if(e.news) add('News articles naming the CVE', nf(e.news.total));
   add('Public tooling', 'Nuclei template: '+(e.nuclei?'yes':'no')+' \u00b7 Metasploit modules: '+(e.msfExploit+e.msfAux));
   add('CVSS', e.cvss==null?'—':e.cvss+' (v'+e.cvssVer+')');
   add('EPSS day 1 / 3 / 7', [1,3,7].map(k=>f2(e.epss[k])).join(' / '));
@@ -434,13 +441,13 @@ function lineChart(){
 
 function ledger(S){
   const host=$('ledgerRows'); host.replaceChildren();
-  const head=el('div','lrow head'); ['Vulnerability','Evidence','Repos','Issues','',''].forEach((t,i)=>{ const c=el('div',null,t); if(i===4){ c.className='axis gapcell'; c.append(el('span',null,'← quieter than evidence'), el('span',null,'louder →')); } head.append(c); }); host.append(head);
+  const head=el('div','lrow head'); ['Vulnerability','Evidence','Repos','Issues','HN','',''].forEach((t,i)=>{ const c=el('div',null,t); if(i===5){ c.className='axis gapcell'; c.append(el('span',null,'← quieter than evidence'), el('span',null,'louder →')); } head.append(c); }); host.append(head);
   [...S].sort((p,q)=>q.gap-p.gap).forEach(r=>{
     const row=el('div','lrow');
     const nm=el('div','lname'); if(r.e.n===state.a||r.e.n===state.b){ const mk=el('span','mark'); mk.style.background=r.e.n===state.a?'var(--a)':'var(--b)'; nm.append(mk); }
     nm.append(document.createTextNode(r.e.n)); nm.append(el('small',null,r.e.product+(r.part?' · only '+fmtDay(r.e.age)+' old':''))); row.append(nm);
     const pp=el('div','pips'); pp.setAttribute('role','img'); pp.setAttribute('aria-label',r.rg+' of 4 evidence rungs'); rungList(r.e).forEach(on=>pp.append(el('i',on?'on':''))); row.append(pp);
-    row.append(el('div','num',nf(r.rep))); row.append(el('div','num',nf(r.iss)));
+    row.append(el('div','num',nf(r.rep))); row.append(el('div','num',nf(r.iss))); row.append(el('div','num',r.hn===null?'\u2014':nf(r.hn)));
     const gc=el('div','gapcell'), tr=el('div','track'), bar=el('span'); const wv=Math.abs(r.gap)/2; bar.style.width=wv+'%'; bar.style.left=(r.gap>=0?50:50-wv)+'%'; tr.append(bar); tr.setAttribute('role','img'); tr.setAttribute('aria-label','Gap '+signed(r.gap)+' points'); gc.append(tr); row.append(gc);
     const v=verdict(r.gap), vc=el('div','verdict'); vc.append(el('span','chip '+v[1],v[0]), el('span','num',' '+signed(r.gap))); row.append(vc);
     host.append(row);
@@ -483,7 +490,7 @@ function tells(){
 function table(S){
   const tb=$('tbl').tBodies[0]; tb.replaceChildren();
   S.forEach(r=>{ const e=r.e, tr=el('tr');
-    const cells=[[e.n],[e.cves.join(', '),'mono'],[e.pub,'num'],[e.cvss==null?'—':String(e.cvss),'r num'],[e.kev? e.kev+' (day '+e.kevDay+')':'—','num'],[e.kev?(e.ransom?'Known':'Unknown'):'—'],[e.expl],[e.auto?'yes':'no'],[e.ssvcDate||'\u2014','num'],[e.kevDue||'\u2014','num'],[f2(e.epss[3]),'r num'],[f2(e.epssNow),'r num'],[nf(r.rep)+(r.part?'*':''),'r num'],[nf(e.days.length),'r num'],[nf(r.iss)+(r.part?'*':''),'r num'],[nf(e.iss.all),'r num'],[e.nuclei?'yes':'no'],[String(e.msfExploit+e.msfAux),'r num'],[r.rg+' / 4','r num'],[signed(r.gap),'r num']];
+    const cells=[[e.n],[e.cves.join(', '),'mono'],[e.pub,'num'],[e.cvss==null?'—':String(e.cvss),'r num'],[e.kev? e.kev+' (day '+e.kevDay+')':'—','num'],[e.kev?(e.ransom?'Known':'Unknown'):'—'],[e.expl],[e.auto?'yes':'no'],[e.ssvcDate||'\u2014','num'],[e.kevDue||'\u2014','num'],[f2(e.epss[3]),'r num'],[f2(e.epssNow),'r num'],[nf(r.rep)+(r.part?'*':''),'r num'],[nf(e.days.length),'r num'],[nf(r.iss)+(r.part?'*':''),'r num'],[nf(e.iss.all),'r num'],[r.hn===null?'\u2014':nf(r.hn)+(r.part?'*':''),'r num'],[e.hn?nf(e.hn.all):'\u2014','r num'],[e.news?nf(e.news.total):'\u2014','r num'],[e.nuclei?'yes':'no'],[String(e.msfExploit+e.msfAux),'r num'],[r.rg+' / 4','r num'],[signed(r.gap),'r num']];
     cells.forEach(([t,c])=>tr.append(el('td',c||'',t))); tb.append(tr); });
 }
 
@@ -564,7 +571,7 @@ function brief(S){
 function render(){
   const S=scored();
   baseline(S); guidance(); brief(S);
-  document.querySelectorAll('#chan button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.c===state.c)));
+  document.querySelectorAll('#chan button').forEach(b=>{ b.setAttribute('aria-pressed', String(b.dataset.c===state.c)); if(b.dataset.c==='hn') b.disabled=!HN_OK; });
   document.querySelectorAll('#evm button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.m===state.m)));
   tldr(S);
   document.querySelectorAll('#win button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.w==String(state.w))));
@@ -584,6 +591,8 @@ $('briefCopy').addEventListener('click',()=>{ navigator.clipboard.writeText($('b
 { const r=$('revs'); CL.forEach(c=>{ const li=el('li'); li.append(el('span','mono',c.build), document.createTextNode(' \u00b7 '+c.text)); r.append(li); }); }
 $('gRev').textContent=PB.reviewed; $('gHave').textContent=Object.keys(PB.events).length; $('gAll').textContent=N; $('minR').textContent=D.minRepos;
 $('popMiss').textContent=D.popMissing?D.popMissing+' candidate'+(D.popMissing===1?'':'s')+' had no readable CVE record and '+(D.popMissing===1?'is':'are')+' left out.':'';
+{ const x=D.extra||{hn:{ok:0,failed:['not fetched in this build']},news:{ok:0,failed:['not fetched in this build'],outsideWindow:0,windowDays:0}}; const recent=x.news.ok+x.news.failed.length;
+  $('extraStatus').textContent='This build: Hacker News returned data for '+x.hn.ok+' of '+N+' names'+(x.hn.failed.length?' ('+x.hn.failed[0]+')':'')+'. News articles are requested from GDELT for names published in the last '+x.news.windowDays+' days ('+recent+' of '+N+'); '+x.news.ok+' returned data'+(x.news.failed.length?'. Not available: '+x.news.failed.join('; ')+'. No news figure is shown where the request failed':'')+'.'; }
 $('asof').textContent=D.asOf; $('nEv').textContent=N; $('nEv2').textContent=N; $('kevV').textContent=D.kevVersion; $('epssD').textContent=D.epssDate;
 let rt; window.addEventListener('resize',()=>{ clearTimeout(rt); rt=setTimeout(render,150); });
 render();

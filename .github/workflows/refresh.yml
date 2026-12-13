@@ -3,6 +3,16 @@ on:
   schedule:
     - cron: '50 8 * * *'   # daily, 08:50 UTC
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'pipeline/refresh.py'
+      - 'pipeline/extra_sources.py'
+      - 'pipeline/template.html'
+      - 'pipeline/events.json'
+      - 'pipeline/playbooks.json'
+      - 'pipeline/changelog.json'
+      - '.github/workflows/refresh.yml'
 permissions:
   contents: write
 concurrency:

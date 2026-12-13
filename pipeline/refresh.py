@@ -4,8 +4,10 @@ Reads events.json, playbooks.json, changelog.json, template.html. Writes data.js
 (and ../index.html when run inside the repository, for GitHub Pages). Use --rebuild to rebuild from the last data.json.
 Every figure comes from a public source fetched in this run. A failed fetch aborts; nothing is estimated.
 Sources: CISA KEV (GitHub mirror), CVE Program cvelistV5, FIRST EPSS API, nomi-sec/PoC-in-GitHub,
-GitHub issue search, projectdiscovery/nuclei-templates, rapid7/metasploit-framework."""
+GitHub issue search, projectdiscovery/nuclei-templates, rapid7/metasploit-framework.
+Optional channels (extra_sources.py): Hacker News and GDELT news. These need open internet access and run in GitHub Actions."""
 import json, os, sys, glob, time, subprocess, urllib.parse, datetime as dt
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from concurrent.futures import ThreadPoolExecutor
 HERE=os.path.dirname(os.path.abspath(__file__)); RAW=os.path.join(HERE,'raw'); os.makedirs(os.path.join(RAW,'cve'),exist_ok=True)
 NOW=dt.datetime.now(dt.timezone.utc); ASOF=NOW.date(); KEV_START=dt.date(2021,11,3); MINREPOS=10
@@ -126,7 +128,11 @@ def collect():
         pop.append([c,str(pub),(ASOF-pub).days,sum(x<=5 for x in d),sum(x<=14 for x in d),sum(x<=30 for x in d),len(d),
                     (dt.date.fromisoformat(k['dateAdded'])-pub).days if k else None,int(bool(k and k['knownRansomwareCampaignUse']=='Known')),int(bool(s and s['auto'])),prod[:60],named.get(c,'')])
     if len(missing)>25: sys.exit('Too many CVE records missing: %d'%len(missing))
-    data={'asOf':str(ASOF),'kevVersion':kev['catalogVersion'],'epssDate':epss_date,'events':events,'pop':pop,'popMissing':len(missing),'minRepos':MINREPOS}
+    # 5b. Optional channels (Hacker News, news). Unavailable channels are recorded as such; they never stop the build.
+    import extra_sources
+    rows,extra=extra_sources.collect_extra([{'n':e['n'],'cves':e['cves'],'pub':e['pub']} for e in events])
+    for e in events: e['hn']=rows[e['n']]['hn']; e['news']=rows[e['n']]['news']
+    data={'asOf':str(ASOF),'kevVersion':kev['catalogVersion'],'epssDate':epss_date,'events':events,'pop':pop,'popMissing':len(missing),'minRepos':MINREPOS,'extra':extra}
     json.dump(data,open(os.path.join(HERE,'data.json'),'w'),separators=(',',':'))
     return data
 
