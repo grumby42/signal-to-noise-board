@@ -66,6 +66,36 @@ def links_of(rec,k):
     for a in rec['containers'].get('adp',[]):
         for r in a.get('references',[]): add(r.get('url'),'CVE record ('+a.get('providerMetadata',{}).get('shortName','ADP')+')')
     return seen[:10]
+def affected_of(rec):
+    """Affected products and version ranges exactly as the CVE record states them. 'before X' is the record's lessThan bound; nothing is inferred."""
+    prods={}; order=[]; comps=[]
+    for a in rec['containers']['cna'].get('affected',[]):
+        name=a.get('product') or a.get('packageName') or ''
+        if not name or name.lower()=='n/a': continue
+        default=(a.get('defaultStatus') or '').lower(); vs=[]
+        for v in a.get('versions',[]):
+            if (v.get('status') or 'affected')!='affected': continue
+            ver=str(v.get('version') or ''); lt=str(v.get('lessThan') or ''); le=str(v.get('lessThanOrEqual') or '')
+            if ver.lower() in ('n/a','unspecified','0'): ver=''
+            if lt and '*' not in lt: txt=(('from '+ver+', ') if ver else '')+'before '+lt
+            elif le: txt=((ver+' through ') if ver and ver!=le else '' if ver else 'up to and including ')+le
+            elif ver: txt=ver+(' onward' if lt else '')
+            else: continue
+            ch=v.get('changes') or []
+            if ch: txt+=' ('+', '.join(str(c.get('at'))+' '+str(c.get('status')) for c in ch[:6])+(', and more' if len(ch)>6 else '')+')'
+            vs.append(txt)
+        if not vs and default!='affected': continue
+        for mo in a.get('modules') or []:
+            if mo not in comps: comps.append(mo)
+        if name not in prods: prods[name]=[]; order.append(name)
+        for x in vs:
+            if x not in prods[name]: prods[name].append(x)
+    out=[]
+    for name in order:
+        vs=prods[name]
+        out.append((name+(': '+'; '.join(vs[:4])+(' (and %d more ranges)'%(len(vs)-4) if len(vs)>4 else '') if vs else ': listed as affected, no version range given'))[:300])
+    wk=rec['containers']['cna'].get('workarounds') or []
+    return {'list':out[:6],'more':max(0,len(out)-6),'components':comps[:4],'workaround':(wk[0].get('value') or '').strip()[:420] if wk else ''}
 def cvss_of(rec):
     for cont,src in [(rec['containers']['cna'],'CNA')]+[(a,a.get('providerMetadata',{}).get('shortName','ADP')) for a in rec['containers'].get('adp',[])]:
         for m in cont.get('metrics',[]):
@@ -88,11 +118,12 @@ def collect():
         return [r['created_at'][:10] for r in json.load(open(p))]
     # 3. Tooling
     msf=json.load(open(need('https://raw.githubusercontent.com/rapid7/metasploit-framework/master/db/modules_metadata_base.json','msf.json')))
-    nuc=set()
+    nuc=set(); nucpath={}
     for line in open(need('https://raw.githubusercontent.com/projectdiscovery/nuclei-templates/main/cves.json','nuclei-cves.json')):
         line=line.strip()
         if line:
-            try: nuc.add(json.loads(line)['ID'].upper())
+            try:
+                j=json.loads(line); nuc.add(j['ID'].upper()); nucpath[j['ID'].upper()]=j.get('file_path')
             except Exception: pass
     # 4. Named events
     def epss(cve,date=None):
@@ -132,7 +163,8 @@ def collect():
           'kev':k and k['dateAdded'],'kevDay':k and (dt.date.fromisoformat(k['dateAdded'])-pub).days,'kevDue':k and k.get('dueDate'),'forensic':k and k.get('forensicTriage'),
           'ransom':bool(k and k['knownRansomwareCampaignUse']=='Known'),'expl':s['expl'],'auto':s['auto'],'impact':s['impact'],'ssvcDate':s['date'],
           'cvss':cv and cv['score'],'cvssVer':cv and cv['ver'],'cvssSrc':cv and cv['src'],'epssNow':now,'epss':hist,'days':days,'iss':iss,
-          'vector':vector_of(rec),'weakness':weakness_of(rec,k),'links':links_of(rec,k),'kevName':k and k.get('vulnerabilityName'),'desc':((rec['containers']['cna'].get('descriptions') or [{}])[0].get('value') or '')[:420],
+          'affected':affected_of(rec),'nucleiPath':next((nucpath[c] for c in ev['cves'] if c in nucpath),None),'msfNames':sorted(mods)[:4],
+      'vector':vector_of(rec),'weakness':weakness_of(rec,k),'links':links_of(rec,k),'kevName':k and k.get('vulnerabilityName'),'desc':((rec['containers']['cna'].get('descriptions') or [{}])[0].get('value') or '')[:420],
       'nuclei':any(c in nuc for c in ev['cves']),'msfExploit':sum(1 for t in mods.values() if t=='exploit'),'msfAux':sum(1 for t in mods.values() if t!='exploit')})
         print('event',ev['n'],len(days),iss,file=sys.stderr)
     # 5. Baseline population: published since KEV began, and on KEV or with >= MINREPOS repositories

@@ -355,7 +355,41 @@
      "H",
      "A"
     ]
-   }
+   },
+   "doors": [
+    {
+     "text": "IIS sites with classic ASP.NET enabled, on .NET Framework 3.5 or 4.6.2 through 4.8.1. ASP.NET Core and .NET 5 or later are reported as not affected.",
+     "src": [
+      "A"
+     ]
+    },
+    {
+     "text": ".NET Framework builds below the December 2026 minimums: 4.8.1 below 4.8.9366.0, 4.8 below 4.8.4813.0, and 4.6.2 to 4.7.2 below 4.7.4152.0.",
+     "src": [
+      "A"
+     ]
+    },
+    {
+     "text": "Any Windows Server 2012 or 2012 R2 host running IIS. Both reporters say there is no fix for these.",
+     "src": [
+      "H",
+      "F"
+     ]
+    },
+    {
+     "text": "The W3SVC service left running on servers that do not need IIS.",
+     "src": [
+      "H"
+     ]
+    },
+    {
+     "text": "Domain, service or cloud credentials stored in applicationHost.config or web.config, and application pools running with more privilege than they need.",
+     "src": [
+      "H",
+      "F"
+     ]
+    }
+   ]
   },
   "PHP2Shell": {
    "sources": {
@@ -622,7 +656,46 @@
      "G2",
      "U"
     ]
-   }
+   },
+   "doors": [
+    {
+     "text": "PHP below 8.2.35, 8.3.36, 8.4.27 or 8.5.12 on anything that serves web requests.",
+     "src": [
+      "G1",
+      "G2"
+     ]
+    },
+    {
+     "text": "Apache with mod_php first. In the advisory copy read here it is the only setup with a validated full exploit for CVE-2026-109618.",
+     "src": [
+      "G1"
+     ]
+    },
+    {
+     "text": "session.upload_progress.enabled left at its default of on.",
+     "src": [
+      "G2"
+     ]
+    },
+    {
+     "text": "On PHP 8.5, fatal_error_backtraces left enabled.",
+     "src": [
+      "G2"
+     ]
+    },
+    {
+     "text": "Multipart form posts accepted by applications that never use uploads, and no request-size limit at the frontend.",
+     "src": [
+      "G1"
+     ]
+    },
+    {
+     "text": "PAN-OS management interfaces reachable from the internet.",
+     "src": [
+      "U"
+     ]
+    }
+   ]
   }
  }
 }

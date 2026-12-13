@@ -10,7 +10,8 @@ How loud a named software vulnerability was, set against the public evidence tha
 - **Signal:** four evidence rungs from public records. On CISA KEV; on KEV within 7 days; on KEV and rated automatable in CISA's SSVC decision; KEV marks known ransomware use.
 - **Baseline:** every CVE published since 3 November 2021 that is on KEV or has at least 10 repositories naming it, so the headline figures do not rest on a hand-picked list.
 - **Team guidance:** what analysts, responders, forensics and detection engineers each look for, do and reuse, with a source on every line. Names without researched guidance show a summary copied from public records.
-- **What is being attacked:** the products CISA added to its exploited list most often in the last 12 months, and how each named vulnerability is reached.
+- **What is being attacked:** the products CISA added to its exploited list most often in the last 12 months.
+- **Open doors:** per vulnerability, the affected version ranges, components and workarounds from the CVE record, the settings and exposures the guidance sources name, and a link to a Nuclei template where one exists.
 
 ## Rules this project holds to
 

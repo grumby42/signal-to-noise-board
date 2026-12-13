@@ -314,13 +314,26 @@ a.sc:hover{border-color:var(--ink);color:var(--ink)}
 </style>
 <section class="panel" id="attacked">
   <h2>What is being attacked</h2>
-  <p class="sub">Two views. The first is the products CISA added to its exploited list most often in the last 12 months, so you can check them against what you run. The second is how each named vulnerability is reached.</p>
-  <div class="base">
-    <div><h3>Most-added products on CISA's exploited list, last 12 months</h3><p class="fine" id="trendSum" style="margin-top:2px"></p><div id="trendRows"></div>
-      <p class="fine">The small bars are the last four quarters, oldest first. A product can appear because of several separate vulnerabilities.</p></div>
-    <div><h3>How the named ones are reached</h3><p class="fine" style="margin-top:2px">From the CVSS vector in each CVE record. The protocol or entry point is added only where the guidance sources state it.</p>
-      <div class="scroll" style="margin-top:0"><table class="mini" id="surfTbl" style="min-width:520px"><thead><tr><th>Name</th><th>Product</th><th>Reached</th><th>Login</th><th>User action</th></tr></thead><tbody></tbody></table></div></div>
-  </div>
+  <p class="sub">The products CISA added to its exploited list most often in the last 12 months, so you can check them against what you run.</p>
+  <p class="fine" id="trendSum"></p>
+  <div id="trendRows" style="max-width:760px"></div>
+  <p class="fine">The small bars are the last four quarters, oldest first. A product can appear because of several separate vulnerabilities.</p>
+</section>
+
+<style>
+#surfTbl{min-width:1160px;font-size:13.5px;table-layout:fixed}
+#surfTbl th:nth-child(1){width:14%}#surfTbl th:nth-child(2){width:16%}#surfTbl th:nth-child(3){width:27%}#surfTbl th:nth-child(4){width:29%}#surfTbl th:nth-child(5){width:14%}
+#surfTbl td,#surfTbl th{white-space:normal;padding:9px 14px 9px 0}
+#surfTbl td:first-child{min-width:150px}
+#surfTbl ul{margin:0;padding-left:16px}#surfTbl li{margin-bottom:5px}
+#surfTbl .from{display:block;font-size:11.5px;color:var(--ink2);margin-bottom:3px}
+#surfTbl a{color:inherit}
+#surfTbl .mono{font-size:12px;overflow-wrap:anywhere}
+</style>
+<section class="panel" id="doors">
+  <h2>Open doors: what to check in your own environment</h2>
+  <p class="sub">One row per named vulnerability. Versions and workarounds are copied from the CVE record, where "before X" is the record’s own upper bound. Settings and exposures come from the guidance sources and carry their source tag. Where a column says nothing is stated, the records do not say and this page does not guess.</p>
+  <div class="scroll"><table class="mini" id="surfTbl"><thead><tr><th>Vulnerability</th><th>How an attacker reaches it</th><th>Affected versions</th><th>Doors to check</th><th>Test it yourself</th></tr></thead><tbody></tbody></table></div>
 </section>
 
 <section class="panel" id="early-tells">
@@ -651,8 +664,19 @@ function attacked(){
     D.kevTrend.forEach(r=>{ const row=el('div','trow'); row.append(el('div',null,r[0])); const tb=el('div','tb'), f=el('i'); f.style.width=(r[1]/mx*100)+'%'; tb.append(f); tb.setAttribute('role','img'); tb.setAttribute('aria-label',r[1]+' additions'); row.append(tb);
       const v=el('div','num'); v.append(document.createTextNode(r[1]+' (prior year '+r[2]+')')); const sp=el('span','spark'); const q=r.slice(3), qm=Math.max(1,...q); q.forEach(n=>{ const b=el('i'); b.style.height=Math.round(n/qm*16)+'px'; b.title=String(n); sp.append(b); }); sp.setAttribute('role','img'); sp.setAttribute('aria-label','Last four quarters: '+q.join(', ')); v.append(sp); row.append(v); host.append(row); }); }
   const tb=$('surfTbl').tBodies[0]; tb.replaceChildren();
-  [...EV].sort((p,q)=>q.pub.localeCompare(p.pub)).forEach(e=>{ const v=e.vector||{}, g=PB.events[e.n], tr=el('tr'); const pd=el('td',null,e.product); if(g&&g.surface){ pd.append(el('br')); const s=el('span','fine',g.surface.text); s.style.margin='0'; pd.append(s); }
-    tr.append(el('td',null,e.n), pd, el('td',null,REACH[v.av]||'\u2014'), el('td',null,LOGIN[v.pr]||'\u2014'), el('td',null,UIX[v.ui]||'\u2014')); tb.append(tr); });
+  [...EV].sort((p,q)=>q.pub.localeCompare(p.pub)).forEach(e=>{ const v=e.vector, g=PB.events[e.n], af=e.affected||{list:[],more:0,components:[],workaround:''}, tr=el('tr');
+    const c1=el('td'); c1.append(el('b',null,e.n), el('br'), document.createTextNode(e.product), el('br'), el('span','mono',e.cves.join(', '))); tr.append(c1);
+    const c2=el('td'); if(v){ const ul=el('ul'); [REACH[v.av]||'Reach not stated','Login: '+(LOGIN[v.pr]||'not stated').toLowerCase(),'User action: '+(UIX[v.ui]||'not stated').toLowerCase()].forEach(x=>ul.append(el('li',null,x))); c2.append(ul); } else c2.append(document.createTextNode('No CVSS vector in the record.'));
+    if(g&&g.surface){ const s=el('div'); s.style.marginTop='6px'; s.append(document.createTextNode(g.surface.text)); srcChips(s,g.surface.src,g.sources); c2.append(s); } tr.append(c2);
+    const c3=el('td'); if(af.list.length){ c3.append(el('span','from','From the CVE record')); const ul=el('ul'); af.list.forEach(x=>ul.append(el('li',null,x))); if(af.more) ul.append(el('li',null,'and '+af.more+' more products in the record')); c3.append(ul); } else c3.append(document.createTextNode('The record lists no version detail. See the advisories under the guidance section.')); tr.append(c3);
+    const c4=el('td'); let any=false;
+    if(g&&g.doors&&g.doors.length){ any=true; c4.append(el('span','from','From the guidance sources')); const ul=el('ul'); g.doors.forEach(x=>{ const li=el('li',null,x.text); srcChips(li,x.src,g.sources); ul.append(li); }); c4.append(ul); }
+    if(af.components.length){ any=true; c4.append(el('span','from','Component named in the CVE record')); c4.append(el('div',null,af.components.join(', '))); }
+    if(af.workaround){ any=true; const f=el('span','from','Workaround, in the CVE record\u2019s words'); f.style.marginTop='6px'; c4.append(f); c4.append(el('div',null,af.workaround+(af.workaround.length>=420?'\u2026':''))); }
+    if(!any) c4.append(document.createTextNode('Nothing specific is stated in the records. Researched guidance for this one is scheduled.')); tr.append(c4);
+    const c5=el('td'); if(e.nucleiPath){ const a=el('a',null,'Nuclei template'); a.href='https://github.com/projectdiscovery/nuclei-templates/blob/main/'+e.nucleiPath; a.rel='noopener'; c5.append(a, document.createTextNode(' (tests over '+e.nucleiPath.split('/')[0]+')')); } else c5.append(document.createTextNode(e.nuclei?'Nuclei template exists':'No Nuclei template'));
+    c5.append(el('br')); c5.append(document.createTextNode((e.msfNames&&e.msfNames.length)?'Metasploit: ':'No Metasploit module')); if(e.msfNames&&e.msfNames.length){ const m=el('span','mono',e.msfNames.map(x=>x.replace(/^(exploit|auxiliary)_/,'$1/')).join(', ')+((e.msfExploit+e.msfAux)>e.msfNames.length?' and more':'')); c5.append(m); } tr.append(c5);
+    tb.append(tr); });
 }
 const PI={c:0,pub:1,age:2,5:3,14:4,30:5,all:6,kd:7,ransom:8,auto:9,prod:10,named:11};
 const popWin = () => { const w=W(), k=PI[String(state.w)]; return {w, k, rows:D.pop.filter(p=>!isFinite(w)||p[PI.age]>=w)}; };
