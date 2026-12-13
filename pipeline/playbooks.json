@@ -38,6 +38,12 @@
      "kind": "Government record",
      "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-142748",
      "read": "Catalog pulled with each data refresh."
+    },
+    "M": {
+     "name": "Field Effect: Mass exploitation of NemesIIS against IIS servers",
+     "kind": "First-hand telemetry",
+     "url": "https://fieldeffect.com/blog/mass-exploitation-nemesiis-cve-2026-142748",
+     "read": "Copy dated 2026-12-12 18:42 UTC. First 100,000 of 116,183 characters read. Published 9 December, updated through 11 December."
     }
    },
    "under": [
@@ -60,6 +66,12 @@
       "H",
       "F"
      ]
+    },
+    {
+     "text": "Exposure is wider than the list of web servers. Field Effect saw command execution at more than a dozen unrelated organisations within three hours on 9 December, and a domain controller was among the exploited servers.",
+     "src": [
+      "M"
+     ]
     }
    ],
    "over": [
@@ -81,6 +93,12 @@
      "src": [
       "H",
       "F"
+     ]
+    },
+    {
+     "text": "On SharePoint, exploitation in testing needed an account with permission to edit site content.",
+     "src": [
+      "M"
      ]
     }
    ],
@@ -357,6 +375,24 @@
     ]
    },
    "doors": [
+    {
+     "text": "Servers where IIS arrived as part of another product, not only the ones you think of as web servers. Demonstrated targets include Exchange Outlook Web App, Remote Desktop Web Access, WSUS and Citrix StoreFront, and Field Effect cites a community watchlist of 54 IIS-dependent products.",
+     "src": [
+      "M"
+     ]
+    },
+    {
+     "text": "Internal IIS servers that the internet cannot reach. Field Effect says to patch these too, because an attacker already on the network can reach them.",
+     "src": [
+      "M"
+     ]
+    },
+    {
+     "text": "Application pools that run as SYSTEM or as a domain account. The attacker's code runs with the pool's identity, which was SYSTEM on Exchange in the demonstration, and a pool on a domain account carries that account's rights.",
+     "src": [
+      "M"
+     ]
+    },
     {
      "text": "IIS sites with classic ASP.NET enabled, on .NET Framework 3.5 or 4.6.2 through 4.8.1. ASP.NET Core and .NET 5 or later are reported as not affected.",
      "src": [

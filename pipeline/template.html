@@ -599,7 +599,7 @@ function tldr(S){
     const tx=el('div'); tx.append(el('b',null,e.n+' ('+e.product+'). '), document.createTextNode(p[2])); row.append(tx); post.append(row); });
   const ask=$('tlAsk'); ask.replaceChildren();
   const prods=[...new Set([A0.product,B0.product])].join(' or '), kevd=[A0,B0].filter(e=>e.kev!==null);
-  li(ask,['Do we run '+prods+' anywhere the internet can reach? Who owns that list, and when was it last checked?']);
+  li(ask,['Where do we run '+prods+'? Start with what the internet can reach, then count internal systems and anything that came bundled inside another product. Who owns that list, and when was it last checked?']);
   li(ask,['Is each of those systems on the fixed version, and has the fix taken effect, including any restart it needs?']);
   if(kevd.length) li(ask,['For '+kevd.map(e=>e.n).join(' and ')+', has anyone looked for signs of a break-in from '+kevd.map(e=>e.pub).sort()[0]+' onward, and what did they find?']);
   else li(ask,['Neither is confirmed as exploited. Who is watching for that to change, and how will we hear?']);
