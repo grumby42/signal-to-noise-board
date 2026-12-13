@@ -45,34 +45,10 @@ h2{font-size:19px;font-weight:700}
     </div>
     <div class="stamp mono">Build __BUILD__<br>Shipped __STAMP__ UTC<br>Data pulled <span id="asof"></span></div>
   </div>
-  <p class="lede" id="lede"></p>
 </header>
 
 <style>
-.tldr{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
-.tldr .panel{border-top:3px solid var(--ink)}
-.tldr h2{font-size:17px}
-.tldr .who{font-size:12px;color:var(--ink2);font-weight:500;margin:0 0 2px}
-.tldr ul{margin:10px 0 0;padding-left:18px}
-.tldr li{margin-bottom:7px}
-.tldr .ask{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line);font-weight:500}
-</style>
-<section class="tldr" id="tldr" aria-label="Summary">
-  <div class="panel">
-    <p class="who">If you have one minute and do not work in security</p>
-    <h2>Headlines are a poor guide, in both directions</h2>
-    <ul id="tlExec"></ul>
-    <p class="ask">When the next one lands, ask two questions before ordering an all-hands response. Is it on CISA's list of exploited vulnerabilities? Do we run it where the internet can reach it?</p>
-  </div>
-  <div class="panel">
-    <p class="who">If you are the one doing the patching</p>
-    <h2>What is confirmed right now</h2>
-    <ul id="tlOps"></ul>
-    <p class="ask">The rungs are a sentence you can send upward: what is confirmed, how fast it was confirmed, and whether it scales. This board cannot see your own exposure. Your asset inventory decides whether any of it applies to you.</p>
-  </div>
-</section>
-
-<style>
+.ctlnote{flex-basis:100%;margin:0;font-size:12px;color:var(--ink2)}
 .controls{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end}
 .ctl{display:flex;flex-direction:column;gap:4px}
 .ctl label,.ctl .lab{font-size:12px;color:var(--ink2);font-weight:500}
@@ -84,6 +60,7 @@ select{font:500 14px var(--body);color:var(--ink);background:var(--surface);bord
 .key{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:baseline}
 </style>
 <section class="panel controls" aria-label="Controls">
+  <p class="ctlnote">Everything on this page follows these choices.</p>
   <div class="ctl"><span class="lab">Count chatter over</span>
     <div class="seg" id="win" role="group" aria-label="Chatter window">
       <button data-w="5">First 5 days</button><button data-w="14">First 14 days</button><button data-w="30">First 30 days</button><button data-w="all">All time</button>
@@ -102,6 +79,68 @@ select{font:500 14px var(--body);color:var(--ink);background:var(--surface);bord
   <div class="ctl"><label for="selA"><span class="key" style="background:var(--a)"></span>Compare</label><select id="selA"></select></div>
   <div class="ctl"><label for="selB"><span class="key" style="background:var(--b)"></span>with</label><select id="selB"></select></div>
 </section>
+
+<style>
+.rungdef{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px 18px;margin:12px 0 0;padding:0;list-style:none;counter-reset:r}
+.rungdef li{counter-increment:r;padding-left:30px;position:relative;font-size:14px}
+.rungdef li::before{content:counter(r);position:absolute;left:0;top:1px;width:21px;height:21px;border-radius:3px;background:var(--ink);color:var(--surface);font:600 12px/21px var(--body);text-align:center}
+.rungdef b{display:block}
+.stairs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:16px}
+.stairs>div{min-width:0}
+.stairs h3{font-size:17px}
+.stairs .cnt{color:var(--ink2);font-size:13px;margin:0 0 4px}
+</style>
+<section class="panel" id="rungs">
+  <h2>Evidence rungs: how sure are we that it is really being used in attacks?</h2>
+  <p class="sub">A rung is one public record of real exploitation. Each vulnerability gets one point per rung, from 0 to 4. Headlines, severity scores and proof-of-concept code do not count.</p>
+  <ol class="rungdef">
+    <li><b>Exploited</b>CISA, the US cyber agency, has added it to its list of vulnerabilities known to be exploited (KEV).</li>
+    <li><b>Fast</b>CISA listed it within 7 days of publication.</li>
+    <li><b>Scales</b>It is on that list and CISA rates the attack as automatable, so one attacker can hit many victims.</li>
+    <li><b>Ransomware</b>CISA's list marks it as used in ransomware campaigns.</li>
+  </ol>
+  <div class="stairs"><div id="stairA"></div><div id="stairB"></div></div>
+  <p class="lede" id="lede" style="font-size:15px"></p>
+</section>
+
+<style>
+.tldr{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.tldr .panel{border-top:3px solid var(--ink)}
+.tldr h2{font-size:17px}
+.tldr .who{font-size:12px;color:var(--ink2);font-weight:500;margin:0 0 2px}
+.tldr ul,.tldr ol{margin:8px 0 0;padding-left:18px}
+.tldr li{margin-bottom:7px}
+.tldr h3{font-size:13px;font-family:var(--body);font-weight:600;color:var(--ink2);margin-top:14px}
+.tldr .ask{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line);font-weight:500}
+.post{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.postrow{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:baseline}
+.pchip{font:600 12px var(--body);border-radius:4px;padding:2px 8px;white-space:nowrap;border:1.5px solid var(--ink)}
+.pchip.now{background:var(--ink);color:var(--surface)}
+.pchip.watch{border-style:dashed;font-weight:500}
+.share{margin-top:8px}
+.share .bar{height:12px;background:var(--fill);border-radius:3px;overflow:hidden;margin:3px 0 2px}
+.share .bar i{display:block;height:100%;background:var(--ink);border-radius:3px}
+.share .cap{font-size:13px}
+</style>
+<section class="tldr" id="tldr" aria-label="Summary">
+  <div class="panel">
+    <p class="who">If you have one minute and do not work in security</p>
+    <h2>Where the two compared vulnerabilities stand, and what to ask</h2>
+    <div class="post" id="tlPost"></div>
+    <h3>Ask your team today</h3>
+    <ol id="tlAsk"></ol>
+    <h3>Why headlines are a poor guide</h3>
+    <div id="tlShare"></div>
+    <p class="fine" id="tlRule"></p>
+  </div>
+  <div class="panel">
+    <p class="who">If you are the one doing the patching</p>
+    <h2>What is confirmed right now</h2>
+    <ul id="tlOps"></ul>
+    <p class="ask">The rungs are a sentence you can send upward: what is confirmed, how fast it was confirmed, and whether it scales. This board cannot see your own exposure. Your asset inventory decides whether any of it applies to you.</p>
+  </div>
+</section>
+
 
 <style>
 .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
@@ -151,7 +190,19 @@ svg .lbl{fill:var(--ink);font-weight:600;font-size:12px}
 .prop ul{margin:6px 0 0;padding-left:18px}.prop li{margin-bottom:6px}
 .cisa{margin:14px 0 0;padding:8px 12px;background:var(--fill);border-radius:5px}
 .gitems{display:flex;flex-direction:column;margin-top:14px}
-.gi{display:grid;grid-template-columns:104px 1fr 190px;gap:4px 14px;padding:9px 0;border-top:1px solid var(--line);align-items:start}
+.gph{font:700 14px var(--display);padding:14px 0 6px;border-top:2px solid var(--ink);margin-top:6px}
+.gph small{font:400 12px var(--body);color:var(--ink2);margin-left:8px}
+.strip{display:flex;gap:4px;align-items:center}
+.strip span{width:26px;height:22px;border-radius:3px;font:600 11px/20px var(--body);text-align:center;border:1.5px dotted var(--ink2);color:var(--ink2);opacity:.45}
+.strip span.use,.strip span.own{opacity:1;border-style:solid}
+.strip span.use{border-color:var(--ink2);color:var(--ink2)}
+.strip span.own{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.skey{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--ink2);margin-top:10px;align-items:center}
+.rec{margin-top:14px}
+.rec dl{display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:6px 14px;margin:8px 0 0}
+.rec dt{color:var(--ink2);font-size:13px}.rec dd{margin:0;overflow-wrap:anywhere}
+.rec a{color:inherit}
+.gi{display:grid;grid-template-columns:28px 1fr 130px;gap:4px 14px;padding:9px 0;border-top:1px solid var(--line);align-items:start}
 .gi .ty{font-size:12px;font-weight:600}
 .gi .ty small{display:block;font-weight:400;color:var(--ink2)}
 .gi .who{font-size:12px;color:var(--ink2)}
@@ -167,7 +218,7 @@ a.sc:hover{border-color:var(--ink);color:var(--ink)}
 </style>
 <section class="panel" id="guidance">
   <h2>What each team does, written once</h2>
-  <p class="sub">Every line carries the source it came from. A line with one source is marked. Each task has one owner and the teams that reuse its output, so nobody collects the same evidence twice.</p>
+  <p class="sub">One list, in the usual order of work, not one list per team. Each task appears once with its owner and the teams that reuse its output, so nobody collects the same evidence twice. Use the team buttons to see only your part. Every line carries its source, and a line with one source is marked.</p>
   <div class="gctl">
     <div class="ctl"><label for="selG">Guidance for</label><select id="selG"></select></div>
     <div class="ctl"><span class="lab">Show tasks for</span>
@@ -181,14 +232,17 @@ a.sc:hover{border-color:var(--ink);color:var(--ink)}
     <div><h3>Do not underreact</h3><ul id="gUnder"></ul></div>
     <div><h3>Do not overreact</h3><ul id="gOver"></ul></div>
   </div>
+  <p class="fine" id="gSurf"></p>
   <p class="fine" id="gCount"></p>
+  <div class="skey" id="gKey"><span class="strip"><span class="own">A</span></span> owns the task <span class="strip"><span class="use">A</span></span> reuses its output <span class="strip"><span>A</span></span> not involved <span>A Analyst · R Responder · F Forensics · D Detection engineering</span></div>
   <div class="gitems" id="gItems"></div>
+  <div class="rec" id="gRec"></div>
   <p class="fine" id="gNote"></p>
   <h3 style="font-size:15px;margin-top:16px">Sources read for this guidance</h3>
   <ul class="srcs" id="gSrc"></ul>
   <h3 style="font-size:15px;margin-top:16px">Sources this pipeline could not read</h3>
   <ul class="srcs" id="gUnread"></ul>
-  <p class="fine">The technical content comes from the sources above. Who owns each task is this board's proposed convention and should be adjusted to each client's team structure. Guidance was last reviewed against its sources on <span id="gRev"></span>. Guidance exists for <span id="gHave"></span> of the <span id="gAll"></span> tracked names. For the rest, the CISA entry linked from the data table carries the required action.</p>
+  <p class="fine">The technical content comes from the sources above. Who owns each task is this board's proposed convention and should be adjusted to each client's team structure. Guidance was last reviewed against its sources on <span id="gRev"></span>. Researched guidance exists for <span id="gHave"></span> of the <span id="gAll"></span> tracked names. The rest show a summary built from public records, and the scheduled source recheck writes researched guidance for more of them on each run.</p>
 </section>
 
 <style>
@@ -207,10 +261,17 @@ a.sc:hover{border-color:var(--ink);color:var(--ink)}
 .chip.quiet{border-color:var(--ink);border-style:dashed}
 @media (max-width:720px){.lrow{grid-template-columns:1fr auto auto auto auto}.lrow .gapcell,.lrow .verdict{grid-column:1/-1}.lrow.head{display:none}}
 </style>
+<section class="panel" id="map">
+  <h2>The map: loud against proven</h2>
+  <p class="sub">Each dot is one named vulnerability. Further right means more chatter than the others. Higher means more evidence rungs. Top left is the dangerous corner: real attacks that drew little attention.</p>
+  <div class="chartbox" style="margin-top:8px"><div id="mapChart"></div><div class="tip" id="mapTip"></div></div>
+</section>
+
 <section class="panel" id="ledger">
   <h2>The ledger</h2>
   <p class="sub" id="ledgerSum"></p>
   <p class="sub">The gap is each vulnerability's chatter rank minus its evidence rank among these <span id="nEv"></span>, in percentile points. Chatter columns show repositories, issues and Hacker News mentions. Bars to the right were louder than their evidence. Bars to the left are the ones that hurt quietly.</p>
+  <p class="fine" id="gapEx"></p>
   <div class="ledger" id="ledgerRows"></div>
 </section>
 
@@ -244,6 +305,24 @@ a.sc:hover{border-color:var(--ink);color:var(--ink)}
 .strips h3{font-size:15px;font-weight:700}
 .strips p{margin:2px 0 6px;color:var(--ink2);font-size:13px}
 </style>
+<style>
+.trow{display:grid;grid-template-columns:minmax(150px,1.3fr) minmax(100px,2fr) minmax(120px,auto);gap:4px 12px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+@media (max-width:560px){.trow{grid-template-columns:1fr auto}.trow .tb{grid-column:1/-1;order:3}}
+.trow>div{min-width:0}
+.trow .tb{height:12px;background:var(--fill);border-radius:3px;overflow:hidden}.trow .tb i{display:block;height:100%;background:var(--ink2);border-radius:3px}
+.trow .spark{display:inline-flex;align-items:flex-end;gap:2px;height:16px;margin-left:8px;vertical-align:middle}.trow .spark i{width:5px;background:var(--ink2);border-radius:1px;min-height:1px}
+</style>
+<section class="panel" id="attacked">
+  <h2>What is being attacked</h2>
+  <p class="sub">Two views. The first is the products CISA added to its exploited list most often in the last 12 months, so you can check them against what you run. The second is how each named vulnerability is reached.</p>
+  <div class="base">
+    <div><h3>Most-added products on CISA's exploited list, last 12 months</h3><p class="fine" id="trendSum" style="margin-top:2px"></p><div id="trendRows"></div>
+      <p class="fine">The small bars are the last four quarters, oldest first. A product can appear because of several separate vulnerabilities.</p></div>
+    <div><h3>How the named ones are reached</h3><p class="fine" style="margin-top:2px">From the CVSS vector in each CVE record. The protocol or entry point is added only where the guidance sources state it.</p>
+      <div class="scroll" style="margin-top:0"><table class="mini" id="surfTbl" style="min-width:520px"><thead><tr><th>Name</th><th>Product</th><th>Reached</th><th>Login</th><th>User action</th></tr></thead><tbody></tbody></table></div></div>
+  </div>
+</section>
+
 <section class="panel" id="early-tells">
   <h2>What could you tell on day 3?</h2>
   <p class="sub" id="tellSum"></p>
@@ -344,7 +423,7 @@ const el = (tag, cls, text) => { const x=document.createElement(tag); if(cls) x.
 const NS='http://www.w3.org/2000/svg';
 const sv = (tag, attrs, text) => { const x=document.createElementNS(NS,tag); for(const k in attrs) x.setAttribute(k,attrs[k]); if(text!=null) x.textContent=text; return x; };
 let state = {w:14, a:'PHP2Shell', b:'NemesIIS', c:'both', m:'date', g:'NemesIIS', r:'ALL'};
-try{ const s=JSON.parse(localStorage.getItem('snr-state')||'null'); if(s&&byName[s.a]&&byName[s.b]&&[5,14,30,'all'].includes(s.w)) state=Object.assign(state,s); if(!['both','repos','issues','hn'].includes(state.c)) state.c='both'; if(!['date','window'].includes(state.m)) state.m='date'; if(!PB.events[state.g]) state.g=Object.keys(PB.events)[0]; if(!['ALL','SA','IR','DF','DE'].includes(state.r)) state.r='ALL'; }catch(e){}
+try{ const s=JSON.parse(localStorage.getItem('snr-state')||'null'); if(s&&byName[s.a]&&byName[s.b]&&[5,14,30,'all'].includes(s.w)) state=Object.assign(state,s); if(!['both','repos','issues','hn'].includes(state.c)) state.c='both'; if(!['date','window'].includes(state.m)) state.m='date'; if(!byName[state.g]) state.g=Object.keys(PB.events)[0]; if(!['ALL','SA','IR','DF','DE'].includes(state.r)) state.r='ALL'; }catch(e){}
 const save=()=>{ try{localStorage.setItem('snr-state',JSON.stringify(state));}catch(e){} };
 
 const W = () => state.w==='all' ? Infinity : state.w;
@@ -502,11 +581,22 @@ function lede(S){
 
 function tldr(S){
   const li=(host,parts)=>{ const x=el('li'); parts.forEach(p=>x.append(typeof p==='string'?document.createTextNode(p):p)); host.append(x); };
-  const ex=$('tlExec'); ex.replaceChildren();
-  const P=popStats();
-  li(ex,['Most real attacks arrive quietly. Of '+nf(P.kev)+' vulnerabilities CISA confirmed as exploited, '+nf(P.kevQuiet)+' ('+Math.round(P.kevQuiet/P.kev*100)+'%) drew no public code chatter in '+P.label+'.']);
-  li(ex,['Loud is not proof. Of the '+nf(P.loud)+' that drew '+D.minRepos+' or more repositories in '+P.label+', '+nf(P.loud-P.loudKev)+' ('+Math.round((P.loud-P.loudKev)/P.loud*100)+'%) are not on CISA\u2019s exploited list.']);
-  li(ex,['When CISA does confirm, it is often quick: '+nf(P.kevFast)+' of those '+nf(P.kev)+' ('+Math.round(P.kevFast/P.kev*100)+'%) were listed within a week of publication.']);
+  const P=popStats(), A0=byName[state.a], B0=byName[state.b], post=$('tlPost'); post.replaceChildren();
+  [A0,B0].forEach(e=>{ const p=posture(e), row=el('div','postrow'); row.append(el('span','pchip '+p[1],p[0]));
+    const tx=el('div'); tx.append(el('b',null,e.n+' ('+e.product+'). '), document.createTextNode(p[2])); row.append(tx); post.append(row); });
+  const ask=$('tlAsk'); ask.replaceChildren();
+  const prods=[...new Set([A0.product,B0.product])].join(' or '), kevd=[A0,B0].filter(e=>e.kev!==null);
+  li(ask,['Do we run '+prods+' anywhere the internet can reach? Who owns that list, and when was it last checked?']);
+  li(ask,['Is each of those systems on the fixed version, and has the fix taken effect, including any restart it needs?']);
+  if(kevd.length) li(ask,['For '+kevd.map(e=>e.n).join(' and ')+', has anyone looked for signs of a break-in from '+kevd.map(e=>e.pub).sort()[0]+' onward, and what did they find?']);
+  else li(ask,['Neither is confirmed as exploited. Who is watching for that to change, and how will we hear?']);
+  [A0,B0].forEach(e=>{ const g=PB.events[e.n]; if(g&&g.under&&g.under[0]){ const x=el('li'); x.append(el('b',null,'Why this matters for '+e.n+': '), document.createTextNode(g.under[0].text)); srcChips(x,g.under[0].src,g.sources); ask.append(x); } });
+  const sh=$('tlShare'); sh.replaceChildren();
+  [[P.kevQuiet,P.kev,'of the vulnerabilities CISA confirmed as exploited drew no public code chatter in '+P.label+'. Real attacks are usually quiet.'],
+   [P.loud-P.loudKev,P.loud,'of the loudest (10 or more repositories in '+P.label+') are not on CISA\u2019s exploited list. Loud is not proof.']].forEach(([n,d,txt])=>{
+    const w=el('div','share'), bar=el('div','bar'), f=el('i'); f.style.width=(d?n/d*100:0)+'%'; bar.append(f); bar.setAttribute('role','img'); bar.setAttribute('aria-label',nf(n)+' of '+nf(d));
+    const cap=el('div','cap'); cap.append(el('b',null,nf(n)+' of '+nf(d)+' ('+Math.round(d?n/d*100:0)+'%) '), document.createTextNode(txt)); w.append(bar,cap); sh.append(w); });
+  $('tlRule').textContent='The three labels are this board\u2019s rule, built only on CISA records. Act now: on the exploited list and rated automatable. Act on a deadline: on the list, not rated automatable. Watch: not on the list. They say how urgent the public evidence is. They do not know whether you run the product.';
   const op=$('tlOps'); op.replaceChildren();
   [state.a,state.b].forEach(n=>{ const e=byName[n], r=S.find(x=>x.e.n===n);
     li(op,[el('b',null,n+': '+r.rg+' of 4. '), (e.kev?'On KEV since day '+e.kevDay:'Not on KEV')+'. CISA rates it '+(e.auto?'automatable':'not automatable')+'. Ransomware use '+(e.ransom?'known':'not recorded')+'. '+(e.nuclei?'A Nuclei template exists, so you can scan yourself.':'No Nuclei template yet.')+' Metasploit modules: '+(e.msfExploit+e.msfAux)+'.']); });
@@ -515,6 +605,55 @@ function tldr(S){
 }
 
 const ROLE={SA:'Analyst',IR:'Responder',DF:'Forensics',DE:'Detection'};
+function posture(e){
+  const due=e.kevDue?' CISA\u2019s deadline for US federal agencies was '+e.kevDue+'.':'';
+  if(e.kev!==null && e.auto) return ['Act now','now','Attacks are confirmed and can be automated'+(e.ransom?', and ransomware groups use it':'')+'. Find out today whether you run it where the internet can reach it, then patch or isolate.'+due];
+  if(e.kev!==null) return ['Act on a deadline','','Attacks are confirmed, but CISA rates them as not automatable, so they are aimed at chosen targets. Set a patch date and hold it.'+due];
+  return ['Watch','watch','No confirmed attacks on record as of '+D.asOf+'. Patch in the normal cycle and look again if that changes.'];
+}
+function stair(host,e,col){
+  host.replaceChildren(); const R=rungList(e), n=R.filter(Boolean).length;
+  host.append(el('h3',null,e.n)); host.append(el('p','cnt',n+' of 4 rungs \u00b7 '+e.product));
+  const W=280,H=120, svg=sv('svg',{viewBox:'0 0 '+W+' '+H,height:H,role:'img','aria-label':e.n+': '+n+' of 4 evidence rungs'}); svg.style.maxWidth='340px';
+  ['Exploited','Fast','Scales','Ransomware'].forEach((lab,i)=>{ const h=22+i*20, x=6+i*68, y=H-20-h;
+    svg.append(sv('rect',{x:x,y:y,width:62,height:h,rx:3,fill:R[i]?col:'none',stroke:R[i]?col:'var(--ink2)','stroke-width':1.5,'stroke-dasharray':R[i]?'':'4 3'}));
+    svg.append(sv('text',{x:x+31,y:H-5,'text-anchor':'middle',class:R[i]?'lbl':''},lab));
+    svg.append(sv('text',{x:x+31,y:y-5,'text-anchor':'middle'},R[i]?'\u2713':'\u2014')); });
+  host.append(svg);
+}
+function mapChart(S){
+  const host=$('mapChart'), tip=$('mapTip'), wpx=host.clientWidth||600, h=330, m={l:92,r:20,t:26,b:40}, iw=wpx-m.l-m.r, ih=h-m.t-m.b;
+  const x=v=>m.l+v/100*iw, y=r=>m.t+ih-(r+0.5)/5*ih;
+  const svg=sv('svg',{viewBox:'0 0 '+wpx+' '+h,height:h,role:'img','aria-label':'Chatter rank against evidence rungs for each named vulnerability'});
+  for(let r=0;r<=4;r++){ svg.append(sv('line',{x1:m.l,x2:m.l+iw,y1:y(r),y2:y(r),stroke:'var(--line)','stroke-width':1})); svg.append(sv('text',{x:m.l-10,y:y(r)+4,'text-anchor':'end'},r+(r===1?' rung':' rungs'))); }
+  svg.append(sv('line',{x1:x(50),x2:x(50),y1:m.t-6,y2:m.t+ih,stroke:'var(--ink2)','stroke-width':1,'stroke-dasharray':'3 4'}));
+  svg.append(sv('text',{x:m.l,y:h-8},'\u2190 quieter than most')); svg.append(sv('text',{x:m.l+iw,y:h-8,'text-anchor':'end'},'louder than most \u2192'));
+  svg.append(sv('text',{x:m.l,y:14,class:'lbl'},'Quiet and proven')); svg.append(sv('text',{x:m.l+iw,y:14,'text-anchor':'end',class:'lbl'},'Loud and proven'));
+  const rows={}; S.forEach(r=>(rows[r.rg]=rows[r.rg]||[]).push(r));
+  Object.values(rows).forEach(list=>{ list.sort((p,q)=>p.noise-q.noise); let lastUp=-1e9,lastDn=-1e9;
+    list.forEach((r,i)=>{ const sel=r.e.n===state.a?'var(--a)':r.e.n===state.b?'var(--b)':null, cx=x(r.noise), cy=y(r.rg);
+      const c=sv('circle',{cx:cx,cy:cy,r:sel?7:6,fill:sel||'var(--ink2)','fill-opacity':sel?1:.8,stroke:'var(--surface)','stroke-width':2,tabindex:0,role:'img','aria-label':r.e.n+': '+r.rg+' of 4 rungs, chatter rank '+Math.round(r.noise)});
+      const show=()=>{ tip.textContent=r.e.n+': '+r.rg+' of 4 rungs \u00b7 louder than '+Math.round(r.noise)+'% of the list'; tip.style.display='block'; let left=cx*(host.clientWidth/wpx)-tip.offsetWidth/2; left=Math.max(0,Math.min(host.clientWidth-tip.offsetWidth,left)); tip.style.left=left+'px'; tip.style.top=(host.offsetTop+cy-38)+'px'; };
+      const hide=()=>{ tip.style.display='none'; };
+      c.addEventListener('pointerenter',show); c.addEventListener('pointerleave',hide); c.addEventListener('focus',show); c.addEventListener('blur',hide);
+      const wlab=r.e.n.length*6.4+8, up=i%2===0; let place=null;
+      if(up && cx-lastUp>wlab/2+4){ place=-11; lastUp=cx+wlab/2; } else if(!up && cx-lastDn>wlab/2+4){ place=19; lastDn=cx+wlab/2; } else if(cx-lastUp>wlab/2+4){ place=-11; lastUp=cx+wlab/2; } else if(cx-lastDn>wlab/2+4){ place=19; lastDn=cx+wlab/2; }
+      if(place!==null || sel){ const anchor=cx>m.l+iw-wlab/2?'end':cx<m.l+wlab/2?'start':'middle'; svg.append(sv('text',{x:cx,y:cy+(place===null?-11:place),'text-anchor':anchor,class:sel?'lbl':''},r.e.n)); }
+      svg.append(c); }); });
+  host.replaceChildren(svg);
+}
+const REACH={N:'Over the network',A:'From a neighbouring network',L:'Needs local access',P:'Needs physical access'}, LOGIN={N:'None needed',L:'Ordinary user',H:'Administrator'}, UIX={N:'None',R:'Required',P:'Some (passive)',A:'Required (active)'};
+function attacked(){
+  const host=$('trendRows'); host.replaceChildren();
+  if(!D.kevTrend){ $('trendSum').textContent='Not available in this build.'; } else {
+    const mx=Math.max(...D.kevTrend.map(r=>r[1]));
+    $('trendSum').textContent='CISA added '+nf(D.kevYear)+' vulnerabilities in the last 12 months and '+nf(D.kevPrior)+' in the 12 months before. These are the products named most often.';
+    D.kevTrend.forEach(r=>{ const row=el('div','trow'); row.append(el('div',null,r[0])); const tb=el('div','tb'), f=el('i'); f.style.width=(r[1]/mx*100)+'%'; tb.append(f); tb.setAttribute('role','img'); tb.setAttribute('aria-label',r[1]+' additions'); row.append(tb);
+      const v=el('div','num'); v.append(document.createTextNode(r[1]+' (prior year '+r[2]+')')); const sp=el('span','spark'); const q=r.slice(3), qm=Math.max(1,...q); q.forEach(n=>{ const b=el('i'); b.style.height=Math.round(n/qm*16)+'px'; b.title=String(n); sp.append(b); }); sp.setAttribute('role','img'); sp.setAttribute('aria-label','Last four quarters: '+q.join(', ')); v.append(sp); row.append(v); host.append(row); }); }
+  const tb=$('surfTbl').tBodies[0]; tb.replaceChildren();
+  [...EV].sort((p,q)=>q.pub.localeCompare(p.pub)).forEach(e=>{ const v=e.vector||{}, g=PB.events[e.n], tr=el('tr'); const pd=el('td',null,e.product); if(g&&g.surface){ pd.append(el('br')); const s=el('span','fine',g.surface.text); s.style.margin='0'; pd.append(s); }
+    tr.append(el('td',null,e.n), pd, el('td',null,REACH[v.av]||'\u2014'), el('td',null,LOGIN[v.pr]||'\u2014'), el('td',null,UIX[v.ui]||'\u2014')); tb.append(tr); });
+}
 const PI={c:0,pub:1,age:2,5:3,14:4,30:5,all:6,kd:7,ransom:8,auto:9,prod:10,named:11};
 const popWin = () => { const w=W(), k=PI[String(state.w)]; return {w, k, rows:D.pop.filter(p=>!isFinite(w)||p[PI.age]>=w)}; };
 function popStats(){
@@ -543,20 +682,42 @@ function srcChips(host, ids, sources){
   ids.forEach(id=>{ const s=sources[id], a=el('a','sc',id); a.href=s.url; a.title=s.name; a.rel='noopener'; host.append(a); });
   if(ids.length===1) host.append(el('span','one','one source'));
 }
+const PHASES=[['Collect once','Gather it one time, share it with everyone'],['Look for','Signs of an attempt or a break-in'],['Trend','Counts to watch over days'],['Do','Contain and fix'],['Examine','Reconstruct what happened'],['Answer','Questions the investigation must close']];
 function guidance(){
   const g=PB.events[state.g], e=byName[state.g];
   document.querySelectorAll('#role button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.r===state.r)));
   $('selG').value=state.g;
   $('gCisa').textContent = e.kev ? 'CISA record: on the exploited list since '+e.kev+' (day '+e.kevDay+'). Federal due date '+e.kevDue+'. Forensic triage flag: '+(e.forensic||'not set')+'. Ransomware use: '+(e.ransom?'known':'unknown')+'. SSVC: exploitation '+e.expl+', '+(e.auto?'automatable':'not automatable')+', assessed '+(e.ssvcDate||'date not given')+'.' : 'CISA record: not on the exploited list as of '+D.asOf+'.';
-  [['gUnder',g.under],['gOver',g.over]].forEach(([id,list])=>{ const u=$(id); u.replaceChildren(); list.forEach(x=>{ const li=el('li',null,x.text); srcChips(li,x.src,g.sources); u.append(li); }); });
-  const items=g.items.filter(x=>state.r==='ALL'||x.own===state.r||x.use.includes(state.r)), host=$('gItems'); host.replaceChildren();
-  items.forEach(x=>{ const row=el('div','gi'); const ty=el('div','ty',x.t); ty.append(el('small',null,x.layer)); row.append(ty);
-    const tx=el('div',null,x.text); srcChips(tx,x.src,g.sources); row.append(tx);
-    const who=el('div','who'); who.append(document.createTextNode('Owner: '), el('b',null,ROLE[x.own]), el('br'), document.createTextNode('Reused by: '+x.use.map(r=>ROLE[r]).join(', '))); row.append(who); host.append(row); });
-  const shared=g.items.filter(x=>x.use.length>=2).length, single=g.items.filter(x=>x.src.length===1).length;
-  $('gCount').textContent=(state.r==='ALL'?g.items.length+' tasks':items.length+' of '+g.items.length+' tasks involve this team ('+items.filter(x=>x.own===state.r).length+' owned, the rest reused from another team)')+'. Across all '+g.items.length+', '+shared+' are done once and reused by two or more other teams, and '+single+' rest on a single source.';
-  $('gNote').textContent=g.note||'';
-  const sl=$('gSrc'); sl.replaceChildren(); Object.entries(g.sources).forEach(([id,s])=>{ const li=el('li'); li.append(el('span','sc',id), document.createTextNode(' ')); const a=el('a',null,s.name); a.href=s.url; a.rel='noopener'; li.append(a, document.createTextNode(' \u00b7 '+s.kind+' \u00b7 '+s.read)); sl.append(li); });
+  const show=(id,on)=>{ $(id).style.display=on?'':'none'; };
+  ['gUnder','gOver'].forEach(id=>show(id,!!g)); document.querySelector('#guidance .prop').style.display=g?'':'none'; show('gKey',!!g); show('gItems',!!g); show('gCount',!!g); show('gNote',!!g&&!!g.note);
+  const v=e.vector, sf=$('gSurf'); sf.replaceChildren();
+  sf.append(document.createTextNode('What is attacked: '+e.product+'. '+(v?(REACH[v.av]||'Reach not stated')+'; login: '+(LOGIN[v.pr]||'not stated').toLowerCase()+'; user action: '+(UIX[v.ui]||'not stated').toLowerCase()+' (CVSS '+v.ver+' vector from '+v.src+'). ':'')));
+  if(g&&g.surface){ sf.append(document.createTextNode(g.surface.text)); srcChips(sf,g.surface.src,g.sources); }
+  const rec=$('gRec'); rec.replaceChildren(); const sl=$('gSrc'); sl.replaceChildren();
+  if(g){
+    [['gUnder',g.under],['gOver',g.over]].forEach(([id,list])=>{ const u=$(id); u.replaceChildren(); list.forEach(x=>{ const li=el('li',null,x.text); srcChips(li,x.src,g.sources); u.append(li); }); });
+    const items=g.items.filter(x=>state.r==='ALL'||x.own===state.r||x.use.includes(state.r)), host=$('gItems'); host.replaceChildren();
+    PHASES.forEach(([ph,sub],pi)=>{ const list=items.filter(x=>x.t===ph); if(!list.length) return;
+      const hd=el('div','gph',(pi+1)+'. '+ph); hd.append(el('small',null,sub)); host.append(hd);
+      list.forEach(x=>{ const row=el('div','gi'); row.append(el('div','ty','')); 
+        const tx=el('div'); tx.append(el('small',null,x.layer+' \u00b7 ')); tx.firstChild.style.color='var(--ink2)'; tx.append(document.createTextNode(x.text)); srcChips(tx,x.src,g.sources); row.append(tx);
+        const st=el('div','strip'); st.setAttribute('role','img'); st.setAttribute('aria-label','Owner: '+ROLE[x.own]+'. Reused by: '+x.use.map(r=>ROLE[r]).join(', '));
+        [['SA','A'],['IR','R'],['DF','F'],['DE','D']].forEach(([k,l])=>st.append(el('span',x.own===k?'own':x.use.includes(k)?'use':'',l))); row.append(st); host.append(row); }); });
+    const shared=g.items.filter(x=>x.use.length>=2).length, single=g.items.filter(x=>x.src.length===1).length;
+    $('gCount').textContent=(state.r==='ALL'?g.items.length+' tasks':items.length+' of '+g.items.length+' tasks involve this team ('+items.filter(x=>x.own===state.r).length+' owned, the rest reused from another team)')+'. Across all '+g.items.length+', '+shared+' are done once and reused by two or more other teams, and '+single+' rest on a single source.';
+    $('gNote').textContent=g.note||'';
+    Object.entries(g.sources).forEach(([id,s])=>{ const li=el('li'); li.append(el('span','sc',id), document.createTextNode(' ')); const a=el('a',null,s.name); a.href=s.url; a.rel='noopener'; li.append(a, document.createTextNode(' \u00b7 '+s.kind+' \u00b7 '+s.read)); sl.append(li); });
+  } else {
+    rec.append(el('h3',null,'Summary from public records')); rec.firstChild.style.fontSize='15px';
+    rec.append(el('p','fine','Researched team guidance has not been written for this one yet. Everything below is copied from the CVE record and CISA\u2019s list by the pipeline; nothing is interpreted.'));
+    const dl=el('dl'); const add=(k,node)=>{ dl.append(el('dt',null,k)); const dd=el('dd'); dd.append(node); dl.append(dd); };
+    if(e.desc) add('CVE description', document.createTextNode(e.desc+(e.desc.length>=420?'\u2026':'')));
+    if(e.weakness&&e.weakness.length) add('Weakness', document.createTextNode(e.weakness.join('; ')));
+    add('Public tooling', document.createTextNode('Nuclei template: '+(e.nuclei?'yes':'no')+'. Metasploit modules: '+(e.msfExploit+e.msfAux)+'.'));
+    if(e.links&&e.links.length){ const ul=el('ul'); ul.style.margin='0'; ul.style.paddingLeft='18px'; e.links.forEach(l=>{ if(!/^https?:\/\//.test(l.url)) return; const li=el('li'); const a=el('a',null,l.url.replace(/^https?:\/\//,'').slice(0,80)); a.href=l.url; a.rel='noopener'; li.append(a, document.createTextNode(' \u00b7 '+l.from)); ul.append(li); }); add('Advisories and references', ul); }
+    rec.append(dl);
+    const li=el('li',null,'No researched sources yet. The links above come straight from the CVE record and CISA\u2019s list and have not been read by this pipeline.'); sl.append(li);
+  }
 }
 function brief(S){
   const lines=['Signal to noise, data pulled '+D.asOf+' (build __BUILD__).'];
@@ -570,7 +731,8 @@ function brief(S){
 
 function render(){
   const S=scored();
-  baseline(S); guidance(); brief(S);
+  baseline(S); guidance(); brief(S); stair($('stairA'),byName[state.a],'var(--a)'); stair($('stairB'),byName[state.b],'var(--b)'); mapChart(S); attacked();
+  { const r=S.find(x=>x.e.n===state.a), pr=pct(S.map(x=>x.rg))[S.indexOf(r)]; $('gapEx').textContent='Worked example, '+r.e.n+': its chatter is higher than '+Math.round(r.noise)+'% of the '+N+' names'+(state.c==='both'?' (the average of its rank on each channel)':'')+', and its '+r.rg+' evidence rungs rank higher than '+Math.round(pr)+'% of them. '+Math.round(r.noise)+' minus '+Math.round(pr)+' gives a gap of '+signed(r.gap)+'. Plus 25 or more is labelled louder than the evidence, minus 25 or less is labelled quieter, and anything between is in proportion. A tie counts as half.'; }
   document.querySelectorAll('#chan button').forEach(b=>{ b.setAttribute('aria-pressed', String(b.dataset.c===state.c)); if(b.dataset.c==='hn') b.disabled=!HN_OK; });
   document.querySelectorAll('#evm button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.m===state.m)));
   tldr(S);
@@ -583,7 +745,7 @@ function render(){
 document.querySelectorAll('#win button').forEach(b=>b.addEventListener('click',()=>{ state.w=b.dataset.w==='all'?'all':+b.dataset.w; save(); render(); }));
 document.querySelectorAll('#chan button').forEach(b=>b.addEventListener('click',()=>{ state.c=b.dataset.c; save(); render(); }));
 document.querySelectorAll('#evm button').forEach(b=>b.addEventListener('click',()=>{ state.m=b.dataset.m; save(); render(); }));
-Object.keys(PB.events).forEach(n=>{ const o=el('option',null,n); o.value=n; $('selG').append(o); });
+[...EV].sort((p,q)=>(PB.events[q.n]?1:0)-(PB.events[p.n]?1:0)||q.pub.localeCompare(p.pub)).forEach(e=>{ const o=el('option',null,e.n+(PB.events[e.n]?'':' (records only)')); o.value=e.n; $('selG').append(o); });
 $('selG').addEventListener('change',()=>{ state.g=$('selG').value; save(); render(); });
 document.querySelectorAll('#role button').forEach(b=>b.addEventListener('click',()=>{ state.r=b.dataset.r; save(); render(); }));
 $('briefCopy').addEventListener('click',()=>{ navigator.clipboard.writeText($('briefText').textContent).then(()=>{ $('briefMsg').textContent='Copied.'; },()=>{ $('briefMsg').textContent='Copy was blocked. Select the text and copy it by hand.'; }); });

@@ -40,6 +40,32 @@ def ssvc_of(rec):
                 for x in o['content'].get('options',[]): d.update(x)
                 return {'expl':d.get('Exploitation'),'auto':d.get('Automatable')=='yes','impact':d.get('Technical Impact'),'date':(o['content'].get('timestamp') or '')[:10]}
     return None
+def vector_of(rec):
+    for cont,src in [(rec['containers']['cna'],'the CVE issuer')]+[(a,a.get('providerMetadata',{}).get('shortName','ADP')) for a in rec['containers'].get('adp',[])]:
+        for m in cont.get('metrics',[]):
+            for k,v in m.items():
+                if k.startswith('cvss') and isinstance(v,dict) and v.get('vectorString'):
+                    parts=dict(x.split(':',1) for x in v['vectorString'].split('/')[1:] if ':' in x)
+                    return {'av':parts.get('AV'),'pr':parts.get('PR'),'ui':parts.get('UI'),'ver':v.get('version'),'src':src}
+    return None
+def weakness_of(rec,k):
+    out=[]
+    for pt in rec['containers']['cna'].get('problemTypes',[]):
+        for d in pt.get('descriptions',[]):
+            if d.get('description') and d['description'] not in out: out.append(d['description'][:120])
+    if not out and k: out=list(k.get('cwes') or [])
+    return out[:3]
+def links_of(rec,k):
+    seen=[];
+    def add(u,label):
+        if u and u.startswith('http') and u not in [x['url'] for x in seen]: seen.append({'url':u,'from':label})
+    if k:
+        for tok in (k.get('notes') or '').replace(';',' ').split():
+            if tok.startswith('http'): add(tok.rstrip('.,'),'CISA KEV notes')
+    for r in rec['containers']['cna'].get('references',[]): add(r.get('url'),'CVE record')
+    for a in rec['containers'].get('adp',[]):
+        for r in a.get('references',[]): add(r.get('url'),'CVE record ('+a.get('providerMetadata',{}).get('shortName','ADP')+')')
+    return seen[:10]
 def cvss_of(rec):
     for cont,src in [(rec['containers']['cna'],'CNA')]+[(a,a.get('providerMetadata',{}).get('shortName','ADP')) for a in rec['containers'].get('adp',[])]:
         for m in cont.get('metrics',[]):
@@ -106,7 +132,8 @@ def collect():
           'kev':k and k['dateAdded'],'kevDay':k and (dt.date.fromisoformat(k['dateAdded'])-pub).days,'kevDue':k and k.get('dueDate'),'forensic':k and k.get('forensicTriage'),
           'ransom':bool(k and k['knownRansomwareCampaignUse']=='Known'),'expl':s['expl'],'auto':s['auto'],'impact':s['impact'],'ssvcDate':s['date'],
           'cvss':cv and cv['score'],'cvssVer':cv and cv['ver'],'cvssSrc':cv and cv['src'],'epssNow':now,'epss':hist,'days':days,'iss':iss,
-          'nuclei':any(c in nuc for c in ev['cves']),'msfExploit':sum(1 for t in mods.values() if t=='exploit'),'msfAux':sum(1 for t in mods.values() if t!='exploit')})
+          'vector':vector_of(rec),'weakness':weakness_of(rec,k),'links':links_of(rec,k),'kevName':k and k.get('vulnerabilityName'),'desc':((rec['containers']['cna'].get('descriptions') or [{}])[0].get('value') or '')[:420],
+      'nuclei':any(c in nuc for c in ev['cves']),'msfExploit':sum(1 for t in mods.values() if t=='exploit'),'msfAux':sum(1 for t in mods.values() if t!='exploit')})
         print('event',ev['n'],len(days),iss,file=sys.stderr)
     # 5. Baseline population: published since KEV began, and on KEV or with >= MINREPOS repositories
     cand=set(c for c in kevmap if int(c.split('-')[1])>=2021)
@@ -128,11 +155,23 @@ def collect():
         pop.append([c,str(pub),(ASOF-pub).days,sum(x<=5 for x in d),sum(x<=14 for x in d),sum(x<=30 for x in d),len(d),
                     (dt.date.fromisoformat(k['dateAdded'])-pub).days if k else None,int(bool(k and k['knownRansomwareCampaignUse']=='Known')),int(bool(s and s['auto'])),prod[:60],named.get(c,'')])
     if len(missing)>25: sys.exit('Too many CVE records missing: %d'%len(missing))
+    # 5a. What CISA has been adding to the exploited list: products ranked by additions in the last 365 days, with the 365 days before
+    def within(v,a,b): return a < (ASOF-dt.date.fromisoformat(v['dateAdded'])).days <= b
+    cnt={}
+    for v in kev['vulnerabilities']:
+        key=(v['vendorProject']+' '+v['product']).strip()
+        c=cnt.setdefault(key,[0,0,0,0,0,0])   # last year, prior year, then last four 91-day quarters (oldest first)
+        age=(ASOF-dt.date.fromisoformat(v['dateAdded'])).days
+        if 0<=age<=365: c[0]+=1
+        elif 365<age<=730: c[1]+=1
+        if 0<=age<364: c[5-age//91]+=1
+    trend=sorted(([k2]+v2 for k2,v2 in cnt.items() if v2[0]>0),key=lambda r:(-r[1],-r[2],r[0]))[:12]
+    kev_year=sum(v2[0] for v2 in cnt.values()); kev_prior=sum(v2[1] for v2 in cnt.values())
     # 5b. Optional channels (Hacker News, news). Unavailable channels are recorded as such; they never stop the build.
     import extra_sources
     rows,extra=extra_sources.collect_extra([{'n':e['n'],'cves':e['cves'],'pub':e['pub']} for e in events])
     for e in events: e['hn']=rows[e['n']]['hn']; e['news']=rows[e['n']]['news']
-    data={'asOf':str(ASOF),'kevVersion':kev['catalogVersion'],'epssDate':epss_date,'events':events,'pop':pop,'popMissing':len(missing),'minRepos':MINREPOS,'extra':extra}
+    data={'asOf':str(ASOF),'kevVersion':kev['catalogVersion'],'epssDate':epss_date,'events':events,'pop':pop,'popMissing':len(missing),'minRepos':MINREPOS,'extra':extra,'kevTrend':trend,'kevYear':kev_year,'kevPrior':kev_prior,'kevTotal':len(kev['vulnerabilities'])}
     json.dump(data,open(os.path.join(HERE,'data.json'),'w'),separators=(',',':'))
     return data
 

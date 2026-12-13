@@ -348,7 +348,14 @@
      ]
     }
    ],
-   "note": "Indicator lists (addresses, hashes, file names) are kept at the sources and are not copied here, because they change and need their context."
+   "note": "Indicator lists (addresses, hashes, file names) are kept at the sources and are not copied here, because they change and need their context.",
+   "surface": {
+    "text": "Entry point: web requests (HTTP and HTTPS) to IIS sites that run classic ASP.NET.",
+    "src": [
+     "H",
+     "A"
+    ]
+   }
   },
   "PHP2Shell": {
    "sources": {
@@ -607,7 +614,15 @@
      ]
     }
    ],
-   "note": "The Siemens product advisories linked from the CVE record were not read for this build."
+   "note": "The Siemens product advisories linked from the CVE record were not read for this build.",
+   "surface": {
+    "text": "Entry point: web requests to PHP served by Apache mod_php or PHP-FPM, typically multipart form posts. The attacks Unit 42 confirmed went through internet-exposed PAN-OS management interfaces.",
+    "src": [
+     "G1",
+     "G2",
+     "U"
+    ]
+   }
   }
  }
 }

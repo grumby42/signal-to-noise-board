@@ -14,5 +14,9 @@
  {
   "build": "SNR-20261213-1415Z",
   "text": "Added Hacker News as a third chatter channel, fetched in GitHub Actions. News articles are requested from GDELT each build and shown only when the request succeeds. The repository is now the source of truth and carries an MIT licence."
+ },
+ {
+  "build": "THIS",
+  "text": "Moved the comparison controls to the top, defined the evidence rungs with a staircase visual, rewrote the executive summary around a posture label and questions to ask, added the map, the worked gap example, the attack-surface panel with CISA's most-added products, and a records-only summary for every name without researched guidance. Guidance tasks are now grouped in order of work with a team strip."
  }
 ]
