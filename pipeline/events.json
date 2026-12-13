@@ -1,0 +1,22 @@
+[
+ {"n":"Log4Shell","cves":["CVE-2021-44228"],"product":"Apache Log4j2"},
+ {"n":"Spring4Shell","cves":["CVE-2022-22965"],"product":"Spring Framework"},
+ {"n":"Follina","cves":["CVE-2022-30190"],"product":"Windows MSDT"},
+ {"n":"ProxyNotShell","cves":["CVE-2022-41082"],"product":"Exchange Server"},
+ {"n":"Text4Shell","cves":["CVE-2022-42889"],"product":"Apache Commons Text"},
+ {"n":"SpookySSL","cves":["CVE-2022-3602"],"product":"OpenSSL 3"},
+ {"n":"MOVEit Transfer SQLi","cves":["CVE-2023-34362"],"product":"Progress MOVEit Transfer"},
+ {"n":"Citrix Bleed","cves":["CVE-2023-4966"],"product":"NetScaler ADC / Gateway"},
+ {"n":"Looney Tunables","cves":["CVE-2023-4911"],"product":"glibc ld.so"},
+ {"n":"HTTP/2 Rapid Reset","cves":["CVE-2023-44487"],"product":"HTTP/2 protocol"},
+ {"n":"XZ Utils backdoor","cves":["CVE-2024-3094"],"product":"xz / liblzma"},
+ {"n":"regreSSHion","cves":["CVE-2024-6387"],"product":"OpenSSH sshd"},
+ {"n":"CUPS (cups-browsed)","cves":["CVE-2024-47176"],"product":"cups-browsed"},
+ {"n":"IngressNightmare","cves":["CVE-2025-1974"],"product":"ingress-nginx"},
+ {"n":"Citrix Bleed 2","cves":["CVE-2025-5777"],"product":"NetScaler ADC / Gateway"},
+ {"n":"ToolShell","cves":["CVE-2025-53770"],"product":"SharePoint Server"},
+ {"n":"React2Shell","cves":["CVE-2025-55182"],"product":"React Server Components"},
+ {"n":"PHP2Shell","cves":["CVE-2026-109618","CVE-2026-109619"],"product":"PHP runtime"},
+ {"n":"NemesIIS","cves":["CVE-2026-142748"],"product":".NET Framework on IIS"},
+ {"n":"IIS2Bleed","cves":["CVE-2026-145705"],"product":"Windows HTTP.sys"}
+]

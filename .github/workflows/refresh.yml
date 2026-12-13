@@ -1,0 +1,33 @@
+name: Refresh board data
+on:
+  schedule:
+    - cron: '50 8 * * *'   # daily, 08:50 UTC
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch every source and rebuild
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 pipeline/refresh.py
+      - name: Refuse to publish a broken page
+        run: |
+          if grep -q '__DATA__\|__PLAYBOOKS__\|__CHANGELOG__\|__BUILD__\|__STAMP__' index.html; then echo "placeholder left in page"; exit 1; fi
+          python3 -c "import json;d=json.load(open('pipeline/data.json'));assert len(d['events'])==len(json.load(open('pipeline/events.json')));assert len(d['pop'])>900"
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html pipeline/data.json pipeline/changelog.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Data refresh $(grep -o 'SNR-[0-9]*-[0-9]*Z' index.html | sort | tail -1)"
+          git pull --rebase --quiet
+          git push

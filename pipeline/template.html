@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signal to noise board</title>
+<meta name="claude:search" content="A dashboard comparing how loud named software vulnerabilities were against the public evidence that they were exploited. Pick two vulnerabilities to compare side by side, change the time window, and read a ranked ledger, an early-indicator chart and a full data table. Dark or light analyst console with line and dot charts. Also called a hype versus reality tracker or vulnerability noise board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one column of ruled panels; summary first, then pair, ledger, early tells, table, method. */
+:root{--bg:#f4f5f8;--surface:#ffffff;--ink:#15181d;--ink2:#59616e;--line:#dde1e7;--a:#257de0;--b:#f47230;--fill:#e9ecf1;
+--display:"Archivo","Arial Narrow",Arial,sans-serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1115;--surface:#171a1f;--ink:#eceef1;--ink2:#9aa3af;--line:#2a2f38;--a:#338ced;--b:#e76624;--fill:#22262e}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1115;--surface:#171a1f;--ink:#eceef1;--ink2:#9aa3af;--line:#2a2f38;--a:#338ced;--b:#e76624;--fill:#22262e}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);-webkit-text-size-adjust:100%}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:16px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h2{font-size:19px;font-weight:700}
+.sub{color:var(--ink2);margin:4px 0 0;max-width:68ch}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--mono);font-size:12.5px}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;align-items:flex-end}
+.top h1{font-size:30px;font-weight:700;letter-spacing:-.01em}
+.stamp{color:var(--ink2);text-align:right}
+.lede{font-size:17px;max-width:70ch;margin:10px 0 0}
+.lede b{font-weight:600}
+</style>
+<header>
+  <div class="top">
+    <div>
+      <h1>Signal to noise board</h1>
+      <p class="sub">How loud a named vulnerability was, against the public evidence that it was exploited.</p>
+    </div>
+    <div class="stamp mono">Build __BUILD__<br>Shipped __STAMP__ UTC<br>Data pulled <span id="asof"></span></div>
+  </div>
+  <p class="lede" id="lede"></p>
+</header>
+
+<style>
+.tldr{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.tldr .panel{border-top:3px solid var(--ink)}
+.tldr h2{font-size:17px}
+.tldr .who{font-size:12px;color:var(--ink2);font-weight:500;margin:0 0 2px}
+.tldr ul{margin:10px 0 0;padding-left:18px}
+.tldr li{margin-bottom:7px}
+.tldr .ask{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line);font-weight:500}
+</style>
+<section class="tldr" id="tldr" aria-label="Summary">
+  <div class="panel">
+    <p class="who">If you have one minute and do not work in security</p>
+    <h2>Headlines are a poor guide, in both directions</h2>
+    <ul id="tlExec"></ul>
+    <p class="ask">When the next one lands, ask two questions before ordering an all-hands response. Is it on CISA's list of exploited vulnerabilities? Do we run it where the internet can reach it?</p>
+  </div>
+  <div class="panel">
+    <p class="who">If you are the one doing the patching</p>
+    <h2>What is confirmed right now</h2>
+    <ul id="tlOps"></ul>
+    <p class="ask">The rungs are a sentence you can send upward: what is confirmed, how fast it was confirmed, and whether it scales. This board cannot see your own exposure. Your asset inventory decides whether any of it applies to you.</p>
+  </div>
+</section>
+
+<style>
+.controls{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end}
+.ctl{display:flex;flex-direction:column;gap:4px}
+.ctl label,.ctl .lab{font-size:12px;color:var(--ink2);font-weight:500}
+.ctl{min-width:0;max-width:100%}.seg{display:inline-flex;flex-wrap:wrap;max-width:100%;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{font:500 13px var(--body);color:var(--ink2);background:var(--surface);border:0;border-right:1px solid var(--line);padding:7px 11px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+select{font:500 14px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 9px;max-width:100%}
+.key{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:baseline}
+</style>
+<section class="panel controls" aria-label="Controls">
+  <div class="ctl"><span class="lab">Count chatter over</span>
+    <div class="seg" id="win" role="group" aria-label="Chatter window">
+      <button data-w="5">First 5 days</button><button data-w="14">First 14 days</button><button data-w="30">First 30 days</button><button data-w="all">All time</button>
+    </div>
+  </div>
+  <div class="ctl"><span class="lab">Measure chatter by</span>
+    <div class="seg" id="chan" role="group" aria-label="Chatter measure">
+      <button data-c="both">Both</button><button data-c="repos">Repositories</button><button data-c="issues">Issues</button>
+    </div>
+  </div>
+  <div class="ctl"><span class="lab">Count evidence</span>
+    <div class="seg" id="evm" role="group" aria-label="Evidence cut-off">
+      <button data-m="date">To date</button><button data-m="window">Inside the window</button>
+    </div>
+  </div>
+  <div class="ctl"><label for="selA"><span class="key" style="background:var(--a)"></span>Compare</label><select id="selA"></select></div>
+  <div class="ctl"><label for="selB"><span class="key" style="background:var(--b)"></span>with</label><select id="selB"></select></div>
+</section>
+
+<style>
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.card{border-top:3px solid var(--line);padding-top:12px;min-width:0}
+.card.a{border-top-color:var(--a)}.card.b{border-top-color:var(--b)}
+.card h3{font-size:22px;font-weight:700}
+.card .meta{color:var(--ink2);margin:2px 0 10px}
+.rungs{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:6px}
+.rungs li{display:grid;grid-template-columns:16px 1fr;gap:8px;align-items:start}
+.pip{width:12px;height:12px;border:1.5px solid var(--ink2);border-radius:2px;margin-top:5px}
+.pip.on{background:var(--ink);border-color:var(--ink)}
+.rungs .off{color:var(--ink2)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:0}
+.facts div{min-width:0}
+.facts dt{font-size:12px;color:var(--ink2)}
+.facts dd{margin:0;font-weight:600}
+.chartbox{position:relative;margin-top:18px}
+.chartbox h3{font-size:15px;font-weight:700}
+.chartbox p{margin:2px 0 8px;color:var(--ink2);font-size:13px}
+svg{display:block;width:100%;overflow:visible}
+svg text{font-family:var(--body);fill:var(--ink2);font-size:11.5px}
+svg .lbl{fill:var(--ink);font-weight:600;font-size:12px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--surface);font-size:12.5px;line-height:1.4;padding:6px 9px;border-radius:5px;white-space:nowrap;display:none;z-index:5}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;margin-bottom:4px}
+</style>
+<section class="panel" id="head-to-head">
+  <h2>Head to head</h2>
+  <p class="sub">Each rung is a public record that the vulnerability was exploited, not a headline about it. Day 0 is the day the CVE was published.</p>
+  <div class="pair" style="margin-top:14px">
+    <div class="card a" id="cardA"></div>
+    <div class="card b" id="cardB"></div>
+  </div>
+  <div class="chartbox">
+    <h3>GitHub repositories naming the CVE, running total</h3>
+    <p id="lineNote"></p>
+    <div class="legend" id="lineLegend"></div>
+    <div id="lineChart"></div>
+    <div class="tip" id="lineTip"></div>
+  </div>
+</section>
+
+<style>
+.gctl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;margin-top:14px}
+.prop{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:16px}
+.prop>div{border-left:3px solid var(--ink);padding-left:12px;min-width:0}
+.prop h3{font-size:15px}
+.prop ul{margin:6px 0 0;padding-left:18px}.prop li{margin-bottom:6px}
+.cisa{margin:14px 0 0;padding:8px 12px;background:var(--fill);border-radius:5px}
+.gitems{display:flex;flex-direction:column;margin-top:14px}
+.gi{display:grid;grid-template-columns:104px 1fr 190px;gap:4px 14px;padding:9px 0;border-top:1px solid var(--line);align-items:start}
+.gi .ty{font-size:12px;font-weight:600}
+.gi .ty small{display:block;font-weight:400;color:var(--ink2)}
+.gi .who{font-size:12px;color:var(--ink2)}
+.gi .who b{color:var(--ink);font-weight:600}
+.sc{display:inline-block;font:500 11px var(--mono);border:1px solid var(--line);border-radius:3px;padding:0 4px;margin-left:4px;color:var(--ink2);text-decoration:none}
+a.sc:hover{border-color:var(--ink);color:var(--ink)}
+.one{font-size:11px;border:1px dashed var(--ink2);border-radius:3px;padding:0 4px;margin-left:6px;color:var(--ink2);white-space:nowrap}
+.srcs{margin:14px 0 0;padding:0;list-style:none;font-size:13px}
+.srcs li{padding:5px 0;border-top:1px solid var(--line)}
+.srcs a{color:inherit}
+.fine{font-size:13px;color:var(--ink2);margin:12px 0 0;max-width:80ch}
+@media (max-width:720px){.gi{grid-template-columns:1fr}}
+</style>
+<section class="panel" id="guidance">
+  <h2>What each team does, written once</h2>
+  <p class="sub">Every line carries the source it came from. A line with one source is marked. Each task has one owner and the teams that reuse its output, so nobody collects the same evidence twice.</p>
+  <div class="gctl">
+    <div class="ctl"><label for="selG">Guidance for</label><select id="selG"></select></div>
+    <div class="ctl"><span class="lab">Show tasks for</span>
+      <div class="seg" id="role" role="group" aria-label="Team">
+        <button data-r="ALL">Everyone</button><button data-r="SA">Analyst</button><button data-r="IR">Responder</button><button data-r="DF">Forensics</button><button data-r="DE">Detection</button>
+      </div>
+    </div>
+  </div>
+  <p class="cisa" id="gCisa"></p>
+  <div class="prop">
+    <div><h3>Do not underreact</h3><ul id="gUnder"></ul></div>
+    <div><h3>Do not overreact</h3><ul id="gOver"></ul></div>
+  </div>
+  <p class="fine" id="gCount"></p>
+  <div class="gitems" id="gItems"></div>
+  <p class="fine" id="gNote"></p>
+  <h3 style="font-size:15px;margin-top:16px">Sources read for this guidance</h3>
+  <ul class="srcs" id="gSrc"></ul>
+  <h3 style="font-size:15px;margin-top:16px">Sources this pipeline could not read</h3>
+  <ul class="srcs" id="gUnread"></ul>
+  <p class="fine">The technical content comes from the sources above. Who owns each task is this board's proposed convention and should be adjusted to each client's team structure. Guidance was last reviewed against its sources on <span id="gRev"></span>. Guidance exists for <span id="gHave"></span> of the <span id="gAll"></span> tracked names. For the rest, the CISA entry linked from the data table carries the required action.</p>
+</section>
+
+<style>
+.ledger{display:flex;flex-direction:column;margin-top:12px}
+.lrow{display:grid;grid-template-columns:minmax(150px,1.2fr) 74px 56px 56px minmax(140px,2fr) minmax(230px,1fr);gap:4px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.lrow.head{border-top:0;font-size:12px;color:var(--ink2);font-weight:500;padding-bottom:4px}
+.lname{font-weight:600;min-width:0}
+.lname small{display:block;font-weight:400;color:var(--ink2);font-size:12px}
+.mark{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.pips{display:flex;gap:3px}.pips i{width:11px;height:11px;border:1.5px solid var(--ink2);border-radius:2px}.pips i.on{background:var(--ink);border-color:var(--ink)}
+.track{position:relative;height:14px;background:linear-gradient(var(--line),var(--line)) center/1px 100% no-repeat}
+.track span{position:absolute;top:2px;height:10px;background:var(--ink2);border-radius:2px}
+.axis{display:flex;justify-content:space-between}
+.verdict{white-space:nowrap}.chip{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 9px;white-space:nowrap}
+.chip.loud{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.chip.quiet{border-color:var(--ink);border-style:dashed}
+@media (max-width:720px){.lrow{grid-template-columns:1fr auto auto auto}.lrow .gapcell,.lrow .verdict{grid-column:1/-1}.lrow.head{display:none}}
+</style>
+<section class="panel" id="ledger">
+  <h2>The ledger</h2>
+  <p class="sub" id="ledgerSum"></p>
+  <p class="sub">The gap is each vulnerability's chatter rank minus its evidence rank among these <span id="nEv"></span>, in percentile points. Chatter columns show repositories, then issues. Bars to the right were louder than their evidence. Bars to the left are the ones that hurt quietly.</p>
+  <div class="ledger" id="ledgerRows"></div>
+</section>
+
+<style>
+.base{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;margin-top:12px}
+.base>div{min-width:0}
+.base h3{font-size:15px}
+.base ul{margin:8px 0 0;padding-left:18px}.base li{margin-bottom:7px}
+.mini{border-collapse:collapse;width:100%;font-size:13px;min-width:0;margin-top:8px}
+.mini td,.mini th{white-space:normal}
+</style>
+<section class="panel" id="baseline">
+  <h2>Against every tracked CVE</h2>
+  <p class="sub" id="popRule"></p>
+  <div class="base">
+    <div><h3>What the whole set shows</h3><ul id="popFacts"></ul></div>
+    <div><h3>Where the named ones rank in their year</h3><p class="fine" style="margin-top:2px">By repositories in the chatter window, among tracked CVEs published the same year. 2021 is counted with 2022. Each count is the other tracked CVEs of that year plus the named one. An asterisk marks a name younger than the window.</p>
+      <div class="scroll" style="margin-top:0"><table class="mini" id="rankTbl"><thead><tr><th>Name</th><th class="r">Repos</th><th class="r">Rank in year</th></tr></thead><tbody></tbody></table></div></div>
+  </div>
+</section>
+
+<section class="panel" id="watch">
+  <h2>Moving in the last 30 days</h2>
+  <p class="sub">Tracked CVEs published in the last 30 days, most repositories first. This list is built by rule, so a new name appears here before anyone adds it to the board.</p>
+  <div class="scroll"><table class="mini" id="watchTbl" style="min-width:640px"><thead><tr><th>CVE</th><th>Product</th><th>Published</th><th class="r">Repos so far</th><th>On KEV</th><th>Named here</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<style>
+.strips{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;margin-top:14px}
+.strips>div{position:relative;min-width:0}
+.strips h3{font-size:15px;font-weight:700}
+.strips p{margin:2px 0 6px;color:var(--ink2);font-size:13px}
+</style>
+<section class="panel" id="early-tells">
+  <h2>What could you tell on day 3?</h2>
+  <p class="sub" id="tellSum"></p>
+  <div class="strips">
+    <div><h3>EPSS score on day 3</h3><p>Probability of exploitation in the next 30 days, as scored that day. Tick marks the group median.</p><div id="stripE"></div><div class="tip" id="tipE"></div></div>
+    <div><h3>Repositories by day 3</h3><p>Running total of GitHub repositories naming the CVE. Log scale.</p><div id="stripR"></div><div class="tip" id="tipR"></div></div>
+  </div>
+</section>
+
+<style>
+.scroll{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:1480px}
+th,td{text-align:left;padding:6px 10px 6px 0;border-top:1px solid var(--line);white-space:nowrap;vertical-align:top}
+thead th{border-top:0;color:var(--ink2);font-weight:500;font-size:12px}
+td.r,th.r{text-align:right}
+</style>
+<section class="panel" id="all-data">
+  <h2>All the data</h2>
+  <p class="sub">Every figure on this page comes from these rows. A dash means the source has no value. An asterisk marks a vulnerability younger than the window.</p>
+  <div class="scroll"><table id="tbl"><thead><tr>
+    <th>Name</th><th>CVE</th><th>Published</th><th class="r">CVSS</th><th>On KEV</th><th>Ransomware use</th><th>SSVC exploitation</th><th>Automatable</th><th>SSVC dated</th><th>KEV due</th><th class="r">EPSS day 3</th><th class="r">EPSS now</th><th class="r">Repos in window</th><th class="r">Repos all time</th><th class="r">Issues in window</th><th class="r">Issues all time</th><th>Nuclei template</th><th class="r">Metasploit modules</th><th class="r">Rungs</th><th class="r">Gap</th>
+  </tr></thead><tbody></tbody></table></div>
+</section>
+
+<style>
+.brief pre{white-space:pre-wrap;font:13px/1.5 var(--mono);background:var(--fill);border-radius:5px;padding:12px;margin:12px 0 8px;overflow-wrap:anywhere}
+.btn{font:500 13px var(--body);color:var(--surface);background:var(--ink);border:0;border-radius:6px;padding:7px 12px;cursor:pointer}
+</style>
+<section class="panel brief" id="brief-lines">
+  <h2>Lines for the weekly brief</h2>
+  <p class="sub">Plain text built from the data on this page, for names published in the last 60 days. The special-edition check is this board's proposed rule: on KEV within 7 days, rated automatable, and ransomware use known.</p>
+  <pre id="briefText"></pre>
+  <button class="btn" id="briefCopy" type="button">Copy lines</button> <span class="fine" id="briefMsg" role="status"></span>
+</section>
+
+<style>
+.method{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px 28px;margin-top:10px}
+.method h3{font-size:15px;font-weight:700;margin-top:8px}
+.method ul{margin:6px 0 0;padding-left:18px}
+.method li{margin-bottom:5px}
+.method a{color:inherit}
+</style>
+<section class="panel" id="method">
+  <h2>How to read this, and where it is still weak</h2>
+  <div class="method">
+    <div>
+      <h3>Noise</h3>
+      <ul>
+        <li>Two channels. Repositories: public GitHub repositories that name the CVE, by creation day. These are proofs of concept, scanners, detection rules and copies of all three. Issues: GitHub issues that name the CVE, by the day opened. These are mostly people asking whether they are affected and tracking fixes.</li>
+        <li>Both is the average of the two percentile ranks. Pull requests are left out because automated dependency updates swamp them.</li>
+        <li>Still missing: news articles, social posts, branded domains, honeypot hits and counts of exposed servers. None had an open feed reachable when this was built.</li>
+        <li>Both channels favour open-source software. Bugs in closed appliances such as NetScaler or MOVEit draw little on GitHub however badly they are exploited.</li>
+        <li>Deleted repositories and issues are not counted.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Signal</h3>
+      <ul>
+        <li>Four rungs, one point each: on CISA KEV; on KEV within 7 days; on KEV and rated automatable in CISA's SSVC decision; KEV marks known ransomware use.</li>
+        <li>KEV records attempted as well as successful exploitation, and it only lists what CISA can confirm.</li>
+        <li>Counted to date, older vulnerabilities have had years to collect rungs and the newest have had days. Inside the window counts only a KEV listing that had happened by the end of the chatter window. The data table shows the date of CISA's SSVC assessment. The ransomware flag carries no date, so today's value is used either way.</li>
+        <li>Public tooling (a Nuclei template, Metasploit modules) is shown as context and is not a rung. It says an attack is easy, not that one happened.</li>
+        <li>EPSS history uses the model that was live on each date, and the model has been revised during this period.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>The comparison set</h3>
+      <ul>
+        <li><span id="nEv2"></span> named vulnerabilities published since KEV began in November 2021, chosen by hand. The ledger's ranks and gaps are relative to this set and will move if it changes.</li>
+        <li>The baseline is chosen by rule, not by hand: every CVE published since 3 November 2021 that is on KEV or has at least <span id="minR"></span> repositories naming it. <span id="popMiss"></span> It counts repositories only. Issue counts for a set this size exceed GitHub's search limits.</li>
+        <li>Ranking within the publication year removes most of the effect of GitHub growing busier.</li>
+        <li>Days are whole UTC calendar days from the CVE's publication date. PHP2Shell combines its two CVEs.</li>
+      </ul>
+      <h3>Sources</h3>
+      <ul>
+        <li><a href="https://github.com/cisagov/kev-data">CISA Known Exploited Vulnerabilities</a>, catalog <span id="kevV"></span></li>
+        <li><a href="https://github.com/CVEProject/cvelistV5">CVE Program records</a>, including CISA's SSVC decisions</li>
+        <li><a href="https://www.first.org/epss/">FIRST EPSS</a>, scores dated <span id="epssD"></span> and earlier</li>
+        <li><a href="https://github.com/nomi-sec/PoC-in-GitHub">nomi-sec/PoC-in-GitHub</a> repository index</li>
+        <li><a href="https://docs.github.com/en/rest/search/search">GitHub issue search</a> counts</li>
+        <li><a href="https://github.com/projectdiscovery/nuclei-templates">Nuclei templates</a> and <a href="https://github.com/rapid7/metasploit-framework">Metasploit</a> module metadata</li>
+      </ul>
+    </div>
+  </div>
+  <h3 style="font-size:15px;margin-top:18px;font-family:var(--display)">Revisions</h3>
+  <ul class="srcs" id="revs"></ul>
+</section>
+
+</div>
+<script>
+const D = __DATA__;
+const PB = __PLAYBOOKS__;
+const CL = __CHANGELOG__;
+const EV = D.events, N = EV.length, byName = Object.fromEntries(EV.map(e=>[e.n,e]));
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const x=document.createElement(tag); if(cls) x.className=cls; if(text!=null) x.textContent=text; return x; };
+const NS='http://www.w3.org/2000/svg';
+const sv = (tag, attrs, text) => { const x=document.createElementNS(NS,tag); for(const k in attrs) x.setAttribute(k,attrs[k]); if(text!=null) x.textContent=text; return x; };
+let state = {w:14, a:'PHP2Shell', b:'NemesIIS', c:'both', m:'date', g:'NemesIIS', r:'ALL'};
+try{ const s=JSON.parse(localStorage.getItem('snr-state')||'null'); if(s&&byName[s.a]&&byName[s.b]&&[5,14,30,'all'].includes(s.w)) state=Object.assign(state,s); if(!['both','repos','issues'].includes(state.c)) state.c='both'; if(!['date','window'].includes(state.m)) state.m='date'; if(!PB.events[state.g]) state.g=Object.keys(PB.events)[0]; if(!['ALL','SA','IR','DF','DE'].includes(state.r)) state.r='ALL'; }catch(e){}
+const save=()=>{ try{localStorage.setItem('snr-state',JSON.stringify(state));}catch(e){} };
+
+const W = () => state.w==='all' ? Infinity : state.w;
+const chatter = (e,w) => e.days.filter(d=>d<=w).length;
+const partial = (e,w) => isFinite(w) && e.age < w;
+const nf = v => v.toLocaleString('en-US');
+const issues = e => e.iss[String(state.w)];
+const onKev = e => e.kev!==null && (state.m==='date' || e.kevDay<=W());
+const rungList = e => { const k=onKev(e); return [k, k && e.kevDay<=7, k && e.auto, k && e.ransom]; };
+const rungs = e => rungList(e).filter(Boolean).length;
+const pct = vals => vals.map(v => (vals.filter(x=>x<v).length + vals.filter(x=>x===v).length/2)/vals.length*100);
+const median = a => { const s=[...a].sort((x,y)=>x-y), m=s.length>>1; return s.length%2 ? s[m] : (s[m-1]+s[m])/2; };
+const fmtDay = d => d===1||d===-1 ? d+' day' : d+' days';
+const winLabel = () => state.w==='all' ? 'all time' : 'the first '+state.w+' days';
+const f2 = v => v==null ? '—' : v.toFixed(2);
+const signed = v => (v>0?'+':v<0?'−':'')+Math.abs(Math.round(v));
+function scored(){
+  const w=W(), rep=EV.map(e=>chatter(e,w)), iss=EV.map(issues), rg=EV.map(rungs), p1=pct(rep), p2=pct(iss), pr=pct(rg);
+  const pc=EV.map((e,i)=>state.c==='repos'?p1[i]:state.c==='issues'?p2[i]:(p1[i]+p2[i])/2);
+  return EV.map((e,i)=>({e, rep:rep[i], iss:iss[i], rg:rg[i], noise:pc[i], gap:pc[i]-pr[i], part:partial(e,w)}));
+}
+const verdict = g => g>=25 ? ['Louder than the evidence','loud'] : g<=-25 ? ['Quieter than the evidence','quiet'] : ['In proportion',''];
+
+function card(host, e){
+  host.replaceChildren();
+  host.append(el('h3',null,e.n));
+  host.append(el('p','meta', e.product+' · published '+e.pub+' · '+fmtDay(e.age)+' old'));
+  const p=el('p','meta mono', e.cves.join(', ')); host.append(p);
+  const R=rungList(e), ul=el('ul','rungs');
+  const txt=[
+    e.kev ? 'Exploited: added to CISA KEV on '+e.kev+' (day '+e.kevDay+(R[0]?')':', after this window)') : 'Exploited: not on CISA KEV',
+    R[1] ? 'Fast: on KEV within 7 days' : 'Fast: not on KEV within 7 days',
+    R[2] ? 'Scales: on KEV and CISA rates it automatable' : (e.kev ? 'Scales: CISA rates it '+(e.auto?'automatable':'not automatable') : 'Scales: not on KEV (CISA rates it '+(e.auto?'automatable':'not automatable')+')'),
+    R[3] ? 'Ransomware: KEV marks known ransomware use' : (e.ransom ? 'Ransomware: KEV marks known use, listed after this window' : 'Ransomware: no known use on KEV')];
+  R.forEach((on,i)=>{ const li=el('li'); li.append(el('span','pip'+(on?' on':''))); li.append(el('span',on?'':'off',txt[i])); ul.append(li); });
+  host.append(ul);
+  const dl=el('dl','facts');
+  const add=(k,v)=>{ const d=el('div'); d.append(el('dt',null,k)); d.append(el('dd','num',v)); dl.append(d); };
+  const w=W(), c=chatter(e,w);
+  add('Evidence rungs', rungs(e)+' of 4');
+  add('Repositories, '+(partial(e,w)?'first '+e.age+' days so far':winLabel()), nf(c));
+  add('Issues opened, same period', nf(issues(e)));
+  add('Public tooling', 'Nuclei template: '+(e.nuclei?'yes':'no')+' \u00b7 Metasploit modules: '+(e.msfExploit+e.msfAux));
+  add('CVSS', e.cvss==null?'—':e.cvss+' (v'+e.cvssVer+')');
+  add('EPSS day 1 / 3 / 7', [1,3,7].map(k=>f2(e.epss[k])).join(' / '));
+  add('EPSS now', f2(e.epssNow));
+  add('SSVC exploitation', e.expl);
+  host.append(dl);
+}
+
+function lineChart(){
+  const A=byName[state.a], B=byName[state.b], host=$('lineChart'), tip=$('lineTip');
+  const X = state.w==='all' ? Math.min(90, Math.max(A.age,B.age)) : state.w;
+  $('lineNote').textContent = 'Days since each CVE was published, 0 to '+X+'. A line stops at the vulnerability’s current age. The ring marks the day it was added to KEV.';
+  const series=[[A,'var(--a)'],[B,'var(--b)']].map(([e,col])=>{ const pts=[]; for(let d=0; d<=Math.min(X,e.age); d++) pts.push([d, chatter(e,d)]); return {e,col,pts}; });
+  const leg=$('lineLegend'); leg.replaceChildren();
+  series.forEach(s=>{ const sp=el('span'); const k=el('span','key'); k.style.background=s.col; sp.append(k, document.createTextNode(s.e.n)); leg.append(sp); });
+  const wpx=host.clientWidth||600, h=260, m={l:44,r:96,t:14,b:30}, iw=wpx-m.l-m.r, ih=h-m.t-m.b;
+  let ymax=Math.max(1,...series.flatMap(s=>s.pts.map(p=>p[1])));
+  const step=[1,2,5,10,20,50,100,200,500].find(s=>ymax/s<=5)||1000; ymax=Math.ceil(ymax/step)*step;
+  const x=d=>m.l+d/X*iw, y=v=>m.t+ih-v/ymax*ih;
+  const svg=sv('svg',{viewBox:'0 0 '+wpx+' '+h,height:h,role:'img','aria-label':'Running total of GitHub repositories naming each CVE, by day since publication'});
+  for(let v=0; v<=ymax; v+=step){ svg.append(sv('line',{x1:m.l,x2:m.l+iw,y1:y(v),y2:y(v),stroke:'var(--line)','stroke-width':1})); svg.append(sv('text',{x:m.l-8,y:y(v)+4,'text-anchor':'end'},String(v))); }
+  const narrow=wpx<520, xs=(X<=5?1:X<=14?2:X<=30?5:15)*(narrow&&X>5?2:1);
+  for(let d=0; d<=X; d+=xs) svg.append(sv('text',{x:x(d),y:h-10,'text-anchor':'middle'},(narrow&&d>0?'':'day ')+d));
+  const ends=[];
+  series.forEach(s=>{
+    svg.append(sv('path',{d:s.pts.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+' '+y(p[1]).toFixed(1)).join(''),fill:'none',stroke:s.col,'stroke-width':2,'stroke-linejoin':'round'}));
+    const last=s.pts[s.pts.length-1];
+    svg.append(sv('circle',{cx:x(last[0]),cy:y(last[1]),r:4,fill:s.col,stroke:'var(--surface)','stroke-width':2}));
+    ends.push({s,last,ly:y(last[1])+4});
+    const kd=s.e.kevDay;
+    if(kd!==null && kd>=0 && kd<=Math.min(X,s.e.age)){ svg.append(sv('circle',{cx:x(kd),cy:y(chatter(s.e,kd)),r:6,fill:'var(--surface)',stroke:s.col,'stroke-width':2})); }
+  });
+  if(Math.abs(ends[0].ly-ends[1].ly)<28 && Math.abs(x(ends[0].last[0])-x(ends[1].last[0]))<90){ const up=ends[0].ly<=ends[1].ly?0:1; ends[up].ly-=14; ends[1-up].ly+=14; }
+  ends.forEach(o=>{ svg.append(sv('text',{x:x(o.last[0])+9,y:o.ly-6,class:'lbl'},o.s.e.n)); svg.append(sv('text',{x:x(o.last[0])+9,y:o.ly+8},o.last[1]+' repos')); });
+  const rule=sv('line',{y1:m.t,y2:m.t+ih,stroke:'var(--ink2)','stroke-width':1,visibility:'hidden'}); svg.append(rule);
+  const hit=sv('rect',{x:m.l,y:m.t,width:iw,height:ih,fill:'transparent'}); svg.append(hit);
+  const move=ev=>{ const r=svg.getBoundingClientRect(), px=(ev.clientX-r.left)*(wpx/r.width); const d=Math.max(0,Math.min(X,Math.round((px-m.l)/iw*X)));
+    rule.setAttribute('x1',x(d)); rule.setAttribute('x2',x(d)); rule.setAttribute('visibility','visible');
+    tip.replaceChildren(el('div',null,'Day '+d));
+    series.forEach(s=>{ const row=el('div'); const k=el('span','key'); k.style.background=s.col; row.append(k, document.createTextNode(s.e.n+': '+(d<=s.e.age ? chatter(s.e,d)+' repos'+(s.e.kevDay===d?' · added to KEV':'') : 'not yet this old'))); tip.append(row); });
+    tip.style.display='block'; const box=host.parentElement.getBoundingClientRect(); let left=ev.clientX-box.left+14; if(left+tip.offsetWidth>box.width) left=ev.clientX-box.left-tip.offsetWidth-14; tip.style.left=Math.max(0,left)+'px'; tip.style.top=(host.offsetTop+m.t)+'px'; };
+  hit.addEventListener('pointermove',move); hit.addEventListener('pointerdown',move);
+  hit.addEventListener('pointerleave',()=>{ tip.style.display='none'; rule.setAttribute('visibility','hidden'); });
+  host.replaceChildren(svg);
+}
+
+function ledger(S){
+  const host=$('ledgerRows'); host.replaceChildren();
+  const head=el('div','lrow head'); ['Vulnerability','Evidence','Repos','Issues','',''].forEach((t,i)=>{ const c=el('div',null,t); if(i===4){ c.className='axis gapcell'; c.append(el('span',null,'← quieter than evidence'), el('span',null,'louder →')); } head.append(c); }); host.append(head);
+  [...S].sort((p,q)=>q.gap-p.gap).forEach(r=>{
+    const row=el('div','lrow');
+    const nm=el('div','lname'); if(r.e.n===state.a||r.e.n===state.b){ const mk=el('span','mark'); mk.style.background=r.e.n===state.a?'var(--a)':'var(--b)'; nm.append(mk); }
+    nm.append(document.createTextNode(r.e.n)); nm.append(el('small',null,r.e.product+(r.part?' · only '+fmtDay(r.e.age)+' old':''))); row.append(nm);
+    const pp=el('div','pips'); pp.setAttribute('role','img'); pp.setAttribute('aria-label',r.rg+' of 4 evidence rungs'); rungList(r.e).forEach(on=>pp.append(el('i',on?'on':''))); row.append(pp);
+    row.append(el('div','num',nf(r.rep))); row.append(el('div','num',nf(r.iss)));
+    const gc=el('div','gapcell'), tr=el('div','track'), bar=el('span'); const wv=Math.abs(r.gap)/2; bar.style.width=wv+'%'; bar.style.left=(r.gap>=0?50:50-wv)+'%'; tr.append(bar); tr.setAttribute('role','img'); tr.setAttribute('aria-label','Gap '+signed(r.gap)+' points'); gc.append(tr); row.append(gc);
+    const v=verdict(r.gap), vc=el('div','verdict'); vc.append(el('span','chip '+v[1],v[0]), el('span','num',' '+signed(r.gap))); row.append(vc);
+    host.append(row);
+  });
+  const loud=S.filter(r=>r.gap>=25).length, quiet=S.filter(r=>r.gap<=-25).length;
+  $('ledgerSum').textContent='Counting chatter over '+winLabel()+' and evidence '+(state.m==='date'?'to date':'inside the same window')+': '+loud+' of '+N+' were louder than their evidence, '+quiet+' were quieter, and '+(N-loud-quiet)+' were in proportion.';
+}
+
+const GROUPS=[['On KEV within 7 days',e=>e.kev!==null&&e.kevDay<=7],['On KEV later',e=>e.kev!==null&&e.kevDay>7],['Never on KEV',e=>e.kev===null]];
+function strip(hostId, tipId, val, scale, ticks, fmt){
+  const host=$(hostId), tip=$(tipId), wpx=host.clientWidth||340, m={l:10,r:14}, iw=wpx-m.l-m.r, rowH=58, h=rowH*3+26;
+  const x=v=>m.l+scale(v)*iw;
+  const svg=sv('svg',{viewBox:'0 0 '+wpx+' '+h,height:h});
+  ticks.forEach(t=>{ svg.append(sv('line',{x1:x(t),x2:x(t),y1:16,y2:rowH*3,stroke:'var(--line)','stroke-width':1})); svg.append(sv('text',{x:x(t),y:h-6,'text-anchor':'middle'},fmt(t))); });
+  GROUPS.forEach(([name,test],gi)=>{
+    const items=EV.filter(test).map(e=>({e,v:val(e)})).filter(o=>o.v!=null), cy=gi*rowH+38;
+    svg.append(sv('text',{x:m.l,y:gi*rowH+18,class:'lbl'},name+' ('+items.length+')'));
+    svg.append(sv('line',{x1:m.l,x2:m.l+iw,y1:cy,y2:cy,stroke:'var(--line)','stroke-width':1}));
+    if(items.length){ const md=median(items.map(o=>o.v)); svg.append(sv('line',{x1:x(md),x2:x(md),y1:cy-13,y2:cy+13,stroke:'var(--ink)','stroke-width':2})); }
+    items.sort((p,q)=>(p.e.n===state.a||p.e.n===state.b)-(q.e.n===state.a||q.e.n===state.b)).forEach(o=>{
+      const sel=o.e.n===state.a?'var(--a)':o.e.n===state.b?'var(--b)':null;
+      const c=sv('circle',{cx:x(o.v),cy:cy,r:sel?7:6,fill:sel||'var(--ink2)','fill-opacity':sel?1:.75,stroke:'var(--surface)','stroke-width':2,tabindex:0,role:'img','aria-label':o.e.n+': '+fmt(o.v)});
+      const show=()=>{ tip.textContent=o.e.n+': '+fmt(o.v); tip.style.display='block'; let left=x(o.v)*(host.clientWidth/wpx)-tip.offsetWidth/2; left=Math.max(0,Math.min(host.clientWidth-tip.offsetWidth,left)); tip.style.left=left+'px'; tip.style.top=(host.offsetTop+cy-40)+'px'; };
+      const hide=()=>{ tip.style.display='none'; };
+      c.addEventListener('pointerenter',show); c.addEventListener('pointerleave',hide); c.addEventListener('focus',show); c.addEventListener('blur',hide);
+      svg.append(c);
+    });
+  });
+  host.replaceChildren(svg);
+}
+function tells(){
+  const e3=e=>e.epss[3]==null?null:e.epss[3], r3=e=>chatter(e,3);
+  strip('stripE','tipE',e3,v=>v,[0,.25,.5,.75,1],v=>v.toFixed(2));
+  strip('stripR','tipR',r3,v=>Math.log10(1+v)/3,[0,9,99,999],v=>String(v));
+  const st=GROUPS.map(([n,t])=>{ const g=EV.filter(t), a=g.map(e3).filter(v=>v!=null), b=g.map(r3); return {n:g.length, em:median(a), elo:Math.min(...a), ehi:Math.max(...a), rm:median(b), rlo:Math.min(...b), rhi:Math.max(...b)}; });
+  const f=st[0], nv=st[2];
+  $('tellSum').textContent='Not much. The '+f.n+' that reached KEV within a week had a median day-3 EPSS of '+f.em.toFixed(2)+' (range '+f.elo.toFixed(2)+' to '+f.ehi.toFixed(2)+'). The '+nv.n+' that never reached KEV had '+nv.em.toFixed(2)+' ('+nv.elo.toFixed(2)+' to '+nv.ehi.toFixed(2)+'). Repositories by day 3 had medians of '+f.rm+' and '+nv.rm+', with ranges of '+f.rlo+' to '+f.rhi+' and '+nv.rlo+' to '+nv.rhi+'. Both ranges overlap, so neither number alone told the two groups apart this early. With groups this small, read it as a pattern and not a test.';
+}
+
+function table(S){
+  const tb=$('tbl').tBodies[0]; tb.replaceChildren();
+  S.forEach(r=>{ const e=r.e, tr=el('tr');
+    const cells=[[e.n],[e.cves.join(', '),'mono'],[e.pub,'num'],[e.cvss==null?'—':String(e.cvss),'r num'],[e.kev? e.kev+' (day '+e.kevDay+')':'—','num'],[e.kev?(e.ransom?'Known':'Unknown'):'—'],[e.expl],[e.auto?'yes':'no'],[e.ssvcDate||'\u2014','num'],[e.kevDue||'\u2014','num'],[f2(e.epss[3]),'r num'],[f2(e.epssNow),'r num'],[nf(r.rep)+(r.part?'*':''),'r num'],[nf(e.days.length),'r num'],[nf(r.iss)+(r.part?'*':''),'r num'],[nf(e.iss.all),'r num'],[e.nuclei?'yes':'no'],[String(e.msfExploit+e.msfAux),'r num'],[r.rg+' / 4','r num'],[signed(r.gap),'r num']];
+    cells.forEach(([t,c])=>tr.append(el('td',c||'',t))); tb.append(tr); });
+}
+
+function lede(S){
+  const A=S.find(r=>r.e.n===state.a), B=S.find(r=>r.e.n===state.b), w=W();
+  const part=r=>'drew '+nf(r.rep)+' repositories and '+nf(r.iss)+' issues in '+(r.part?'its first '+r.e.age+' days':winLabel())+' and has reached '+r.rg+' of 4 evidence rungs';
+  const host=$('lede'); host.replaceChildren(el('b',null,A.e.n),document.createTextNode(' '+part(A)+'. '),el('b',null,B.e.n),document.createTextNode(' '+part(B)+'.'));
+}
+
+function tldr(S){
+  const li=(host,parts)=>{ const x=el('li'); parts.forEach(p=>x.append(typeof p==='string'?document.createTextNode(p):p)); host.append(x); };
+  const ex=$('tlExec'); ex.replaceChildren();
+  const P=popStats();
+  li(ex,['Most real attacks arrive quietly. Of '+nf(P.kev)+' vulnerabilities CISA confirmed as exploited, '+nf(P.kevQuiet)+' ('+Math.round(P.kevQuiet/P.kev*100)+'%) drew no public code chatter in '+P.label+'.']);
+  li(ex,['Loud is not proof. Of the '+nf(P.loud)+' that drew '+D.minRepos+' or more repositories in '+P.label+', '+nf(P.loud-P.loudKev)+' ('+Math.round((P.loud-P.loudKev)/P.loud*100)+'%) are not on CISA\u2019s exploited list.']);
+  li(ex,['When CISA does confirm, it is often quick: '+nf(P.kevFast)+' of those '+nf(P.kev)+' ('+Math.round(P.kevFast/P.kev*100)+'%) were listed within a week of publication.']);
+  const op=$('tlOps'); op.replaceChildren();
+  [state.a,state.b].forEach(n=>{ const e=byName[n], r=S.find(x=>x.e.n===n);
+    li(op,[el('b',null,n+': '+r.rg+' of 4. '), (e.kev?'On KEV since day '+e.kevDay:'Not on KEV')+'. CISA rates it '+(e.auto?'automatable':'not automatable')+'. Ransomware use '+(e.ransom?'known':'not recorded')+'. '+(e.nuclei?'A Nuclei template exists, so you can scan yourself.':'No Nuclei template yet.')+' Metasploit modules: '+(e.msfExploit+e.msfAux)+'.']); });
+  const n=S.filter(r=>r.gap>=25).length;
+  li(op,[n+' of '+N+' on this list were louder than their evidence. The ledger below names them.']);
+}
+
+const ROLE={SA:'Analyst',IR:'Responder',DF:'Forensics',DE:'Detection'};
+const PI={c:0,pub:1,age:2,5:3,14:4,30:5,all:6,kd:7,ransom:8,auto:9,prod:10,named:11};
+const popWin = () => { const w=W(), k=PI[String(state.w)]; return {w, k, rows:D.pop.filter(p=>!isFinite(w)||p[PI.age]>=w)}; };
+function popStats(){
+  const {w,k,rows}=popWin(), kev=rows.filter(p=>p[PI.kd]!==null), loud=rows.filter(p=>p[k]>=D.minRepos);
+  return {n:rows.length, kev:kev.length, kevQuiet:kev.filter(p=>p[k]===0).length, kevFast:kev.filter(p=>p[PI.kd]<=7).length, loud:loud.length, loudKev:loud.filter(p=>p[PI.kd]!==null).length,
+    label: isFinite(w)?'their first '+w+' days':'the time since publication'};
+}
+function baseline(S){
+  const {w,k,rows}=popWin(), P=popStats();
+  $('popRule').textContent='The ledger above compares hand-picked names with each other. This section uses a set chosen by rule: all '+nf(D.pop.length)+' CVEs published since 3 November 2021 that are on CISA\u2019s exploited list or have at least '+D.minRepos+' GitHub repositories naming them.'+(isFinite(w)?' Figures below use the '+nf(P.n)+' that are at least '+w+' days old.':'');
+  const f=$('popFacts'); f.replaceChildren();
+  [nf(P.kev)+' are on the exploited list. '+nf(P.kevQuiet)+' of them ('+Math.round(P.kevQuiet/P.kev*100)+'%) had no repository naming them in '+P.label+'.',
+   nf(P.loud)+' drew '+D.minRepos+' or more repositories in '+P.label+'. '+nf(P.loudKev)+' of those are on the exploited list and '+nf(P.loud-P.loudKev)+' are not.',
+   nf(P.kevFast)+' of the '+nf(P.kev)+' exploited ones were listed within 7 days of publication. The other '+nf(P.kev-P.kevFast)+' were listed later, some much later.',
+   'This set leans toward exploited CVEs by construction, because a quiet CVE that was never exploited is not in it. Read the figures as statements about exploited CVEs and about loud CVEs, not about all CVEs.'
+  ].forEach(x=>f.append(el('li',null,x)));
+  const coh=p=>Math.max(2022,+p[PI.pub].slice(0,4)), tb=$('rankTbl').tBodies[0]; tb.replaceChildren();
+  [...S].sort((p,q)=>q.rep-p.rep).forEach(r=>{ const y=Math.max(2022,+r.e.pub.slice(0,4)), peers=rows.filter(p=>coh(p)===y), tr=el('tr');
+    const better=peers.filter(p=>p[PI.named]!==r.e.n && p[k]>r.rep).length;
+    tr.append(el('td',null,r.e.n+(r.part?'*':'')), el('td','r num',nf(r.rep)), el('td','r num','#'+(better+1)+' of '+nf(peers.filter(p=>p[PI.named]!==r.e.n).length+1)+' in '+(y===2022?'2021\u201322':y))); tb.append(tr); });
+  const wt=$('watchTbl').tBodies[0]; wt.replaceChildren();
+  D.pop.filter(p=>p[PI.age]<=30).sort((p,q)=>q[PI.all]-p[PI.all]).slice(0,12).forEach(p=>{ const tr=el('tr');
+    tr.append(el('td','mono',p[PI.c]), el('td',null,p[PI.prod]||'\u2014'), el('td','num',p[PI.pub]), el('td','r num',nf(p[PI.all])), el('td','num',p[PI.kd]===null?'\u2014':'day '+p[PI.kd]), el('td',null,p[PI.named]||'\u2014')); wt.append(tr); });
+}
+function srcChips(host, ids, sources){
+  ids.forEach(id=>{ const s=sources[id], a=el('a','sc',id); a.href=s.url; a.title=s.name; a.rel='noopener'; host.append(a); });
+  if(ids.length===1) host.append(el('span','one','one source'));
+}
+function guidance(){
+  const g=PB.events[state.g], e=byName[state.g];
+  document.querySelectorAll('#role button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.r===state.r)));
+  $('selG').value=state.g;
+  $('gCisa').textContent = e.kev ? 'CISA record: on the exploited list since '+e.kev+' (day '+e.kevDay+'). Federal due date '+e.kevDue+'. Forensic triage flag: '+(e.forensic||'not set')+'. Ransomware use: '+(e.ransom?'known':'unknown')+'. SSVC: exploitation '+e.expl+', '+(e.auto?'automatable':'not automatable')+', assessed '+(e.ssvcDate||'date not given')+'.' : 'CISA record: not on the exploited list as of '+D.asOf+'.';
+  [['gUnder',g.under],['gOver',g.over]].forEach(([id,list])=>{ const u=$(id); u.replaceChildren(); list.forEach(x=>{ const li=el('li',null,x.text); srcChips(li,x.src,g.sources); u.append(li); }); });
+  const items=g.items.filter(x=>state.r==='ALL'||x.own===state.r||x.use.includes(state.r)), host=$('gItems'); host.replaceChildren();
+  items.forEach(x=>{ const row=el('div','gi'); const ty=el('div','ty',x.t); ty.append(el('small',null,x.layer)); row.append(ty);
+    const tx=el('div',null,x.text); srcChips(tx,x.src,g.sources); row.append(tx);
+    const who=el('div','who'); who.append(document.createTextNode('Owner: '), el('b',null,ROLE[x.own]), el('br'), document.createTextNode('Reused by: '+x.use.map(r=>ROLE[r]).join(', '))); row.append(who); host.append(row); });
+  const shared=g.items.filter(x=>x.use.length>=2).length, single=g.items.filter(x=>x.src.length===1).length;
+  $('gCount').textContent=(state.r==='ALL'?g.items.length+' tasks':items.length+' of '+g.items.length+' tasks involve this team ('+items.filter(x=>x.own===state.r).length+' owned, the rest reused from another team)')+'. Across all '+g.items.length+', '+shared+' are done once and reused by two or more other teams, and '+single+' rest on a single source.';
+  $('gNote').textContent=g.note||'';
+  const sl=$('gSrc'); sl.replaceChildren(); Object.entries(g.sources).forEach(([id,s])=>{ const li=el('li'); li.append(el('span','sc',id), document.createTextNode(' ')); const a=el('a',null,s.name); a.href=s.url; a.rel='noopener'; li.append(a, document.createTextNode(' \u00b7 '+s.kind+' \u00b7 '+s.read)); sl.append(li); });
+}
+function brief(S){
+  const lines=['Signal to noise, data pulled '+D.asOf+' (build __BUILD__).'];
+  S.filter(r=>r.e.age<=60).sort((p,q)=>p.e.age-q.e.age).forEach(r=>{ const e=r.e; lines.push(e.n+' ('+e.cves.join(', ')+'): '+r.rg+' of 4 evidence rungs. '+(e.kev?'On CISA KEV since day '+e.kevDay:'Not on CISA KEV')+'. '+nf(e.days.length)+' repositories and '+nf(e.iss.all)+' issues in '+e.age+' days.'); });
+  const mv=D.pop.filter(p=>p[PI.age]<=30 && !p[PI.named]).sort((p,q)=>q[PI.all]-p[PI.all]).slice(0,3);
+  if(mv.length) lines.push('Moving and not yet named: '+mv.map(p=>p[PI.c]+(p[PI.prod]?' ('+p[PI.prod]+')':'')+', '+p[PI.all]+' repositories'+(p[PI.kd]!==null?', on KEV':'')).join('; ')+'.');
+  const sp=EV.filter(e=>e.age<=30 && e.kev!==null && e.kevDay<=7 && e.auto && e.ransom).map(e=>e.n);
+  lines.push('Special-edition check: '+(sp.length?sp.join(', ')+' meet'+(sp.length===1?'s':'')+' the rule.':'nothing published in the last 30 days meets the rule.'));
+  $('briefText').textContent=lines.join('\n');
+}
+
+function render(){
+  const S=scored();
+  baseline(S); guidance(); brief(S);
+  document.querySelectorAll('#chan button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.c===state.c)));
+  document.querySelectorAll('#evm button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.m===state.m)));
+  tldr(S);
+  document.querySelectorAll('#win button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.w==String(state.w))));
+  $('selA').value=state.a; $('selB').value=state.b;
+  lede(S); card($('cardA'),byName[state.a]); card($('cardB'),byName[state.b]); lineChart(); ledger(S); tells(); table(S);
+}
+['selA','selB'].forEach(id=>{ const s=$(id); [...EV].sort((p,q)=>q.pub.localeCompare(p.pub)).forEach(e=>{ const o=el('option',null,e.n); o.value=e.n; s.append(o); });
+  s.addEventListener('change',()=>{ state[id==='selA'?'a':'b']=s.value; save(); render(); }); });
+document.querySelectorAll('#win button').forEach(b=>b.addEventListener('click',()=>{ state.w=b.dataset.w==='all'?'all':+b.dataset.w; save(); render(); }));
+document.querySelectorAll('#chan button').forEach(b=>b.addEventListener('click',()=>{ state.c=b.dataset.c; save(); render(); }));
+document.querySelectorAll('#evm button').forEach(b=>b.addEventListener('click',()=>{ state.m=b.dataset.m; save(); render(); }));
+Object.keys(PB.events).forEach(n=>{ const o=el('option',null,n); o.value=n; $('selG').append(o); });
+$('selG').addEventListener('change',()=>{ state.g=$('selG').value; save(); render(); });
+document.querySelectorAll('#role button').forEach(b=>b.addEventListener('click',()=>{ state.r=b.dataset.r; save(); render(); }));
+$('briefCopy').addEventListener('click',()=>{ navigator.clipboard.writeText($('briefText').textContent).then(()=>{ $('briefMsg').textContent='Copied.'; },()=>{ $('briefMsg').textContent='Copy was blocked. Select the text and copy it by hand.'; }); });
+{ const u=$('gUnread'); PB.unread.forEach(s=>{ const li=el('li'); const a=el('a',null,s.name); a.href=s.url; a.rel='noopener'; li.append(a, document.createTextNode(' \u00b7 '+s.why)); u.append(li); }); }
+{ const r=$('revs'); CL.forEach(c=>{ const li=el('li'); li.append(el('span','mono',c.build), document.createTextNode(' \u00b7 '+c.text)); r.append(li); }); }
+$('gRev').textContent=PB.reviewed; $('gHave').textContent=Object.keys(PB.events).length; $('gAll').textContent=N; $('minR').textContent=D.minRepos;
+$('popMiss').textContent=D.popMissing?D.popMissing+' candidate'+(D.popMissing===1?'':'s')+' had no readable CVE record and '+(D.popMissing===1?'is':'are')+' left out.':'';
+$('asof').textContent=D.asOf; $('nEv').textContent=N; $('nEv2').textContent=N; $('kevV').textContent=D.kevVersion; $('epssD').textContent=D.epssDate;
+let rt; window.addEventListener('resize',()=>{ clearTimeout(rt); rt=setTimeout(render,150); });
+render();
+</script>
+</body>
+</html>

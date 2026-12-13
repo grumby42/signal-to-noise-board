@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Signal to noise board: one-shot data refresh. Run from the pipeline folder: python3 refresh.py
+Reads events.json, playbooks.json, changelog.json, template.html. Writes data.json and index.html
+(and ../index.html when run inside the repository, for GitHub Pages). Use --rebuild to rebuild from the last data.json.
+Every figure comes from a public source fetched in this run. A failed fetch aborts; nothing is estimated.
+Sources: CISA KEV (GitHub mirror), CVE Program cvelistV5, FIRST EPSS API, nomi-sec/PoC-in-GitHub,
+GitHub issue search, projectdiscovery/nuclei-templates, rapid7/metasploit-framework."""
+import json, os, sys, glob, time, subprocess, urllib.parse, datetime as dt
+from concurrent.futures import ThreadPoolExecutor
+HERE=os.path.dirname(os.path.abspath(__file__)); RAW=os.path.join(HERE,'raw'); os.makedirs(os.path.join(RAW,'cve'),exist_ok=True)
+NOW=dt.datetime.now(dt.timezone.utc); ASOF=NOW.date(); KEV_START=dt.date(2021,11,3); MINREPOS=10
+def curl(url,path,tries=4,pause=3):
+    for i in range(tries):
+        r=subprocess.run(['curl','-s','-L','-m','120','-w','%{http_code}','-o',path,url],capture_output=True,text=True)
+        if r.stdout.strip()=='200' and os.path.getsize(path)>0: return True
+        time.sleep(pause*(i+1))
+    if os.path.exists(path): os.remove(path)
+    return False
+def need(url,name,fresh=True):
+    p=os.path.join(RAW,name)
+    if fresh or not os.path.exists(p):
+        if not curl(url,p): sys.exit('FETCH FAILED: '+url)
+    return p
+def cve_path(c):
+    y,n=c.split('-')[1],c.split('-')[2]; return f"https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/{y}/{(n[:-3] if len(n)>3 else '0')}xxx/{c}.json"
+def cve_record(c,required=True):
+    p=os.path.join(RAW,'cve',c+'.json')
+    if not curl(cve_path(c),p,tries=3,pause=1):
+        if required: sys.exit('FETCH FAILED: CVE record '+c)
+        return None
+    return json.load(open(p))
+def ssvc_of(rec):
+    for a in rec['containers'].get('adp',[]):
+        for m in a.get('metrics',[]):
+            o=m.get('other')
+            if o and o.get('type')=='ssvc':
+                d={}
+                for x in o['content'].get('options',[]): d.update(x)
+                return {'expl':d.get('Exploitation'),'auto':d.get('Automatable')=='yes','impact':d.get('Technical Impact'),'date':(o['content'].get('timestamp') or '')[:10]}
+    return None
+def cvss_of(rec):
+    for cont,src in [(rec['containers']['cna'],'CNA')]+[(a,a.get('providerMetadata',{}).get('shortName','ADP')) for a in rec['containers'].get('adp',[])]:
+        for m in cont.get('metrics',[]):
+            for k,v in m.items():
+                if k.startswith('cvss') and isinstance(v,dict): return {'score':v.get('baseScore'),'ver':v.get('version'),'src':src}
+    return None
+
+def collect():
+    # 1. KEV
+    kev=json.load(open(need('https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json','kev.json')))
+    kevmap={v['cveID']:v for v in kev['vulnerabilities']}
+    # 2. Repository index (full clone, depth 1)
+    repo_dir=os.path.join(RAW,'pocrepo')
+    if os.path.isdir(repo_dir): subprocess.run(['git','-C',repo_dir,'pull','--quiet','--depth','1'],check=False)
+    else:
+        if subprocess.run(['git','clone','--depth','1','--quiet','https://github.com/nomi-sec/PoC-in-GitHub.git',repo_dir]).returncode!=0: sys.exit('FETCH FAILED: PoC-in-GitHub clone')
+    def repo_dates(c):
+        p=os.path.join(repo_dir,c.split('-')[1],c+'.json')
+        if not os.path.exists(p): return []
+        return [r['created_at'][:10] for r in json.load(open(p))]
+    # 3. Tooling
+    msf=json.load(open(need('https://raw.githubusercontent.com/rapid7/metasploit-framework/master/db/modules_metadata_base.json','msf.json')))
+    nuc=set()
+    for line in open(need('https://raw.githubusercontent.com/projectdiscovery/nuclei-templates/main/cves.json','nuclei-cves.json')):
+        line=line.strip()
+        if line:
+            try: nuc.add(json.loads(line)['ID'].upper())
+            except Exception: pass
+    # 4. Named events
+    def epss(cve,date=None):
+        u='https://api.first.org/data/v1/epss?cve='+cve+(('&date='+str(date)) if date else '')
+        p=os.path.join(RAW,'epss.tmp')
+        if not curl(u,p): sys.exit('FETCH FAILED: '+u)
+        d=json.load(open(p)).get('data',[]); return (float(d[0]['epss']),d[0].get('date')) if d else (None,None)
+    def issue_count(term,before=None):
+        q=term+' is:issue'+((' created:<='+str(before)) if before else '')
+        p=os.path.join(RAW,'iss.tmp')
+        for i in range(8):
+            tok=os.environ.get('GITHUB_TOKEN'); hdr=['-H','Authorization: Bearer '+tok] if tok else []
+            subprocess.run(['curl','-s','-m','40']+hdr+['-o',p,'https://api.github.com/search/issues?per_page=1&q='+urllib.parse.quote(q)])
+            try:
+                j=json.load(open(p))
+                if 'total_count' in j: time.sleep(2.3); return j['total_count']
+            except Exception: pass
+            time.sleep(25)
+        sys.exit('FETCH FAILED: GitHub issue search '+q)
+    events=[]; epss_date=None
+    for ev in json.load(open(os.path.join(HERE,'events.json'))):
+        recs=[cve_record(c) for c in ev['cves']]; rec=recs[0]
+        pub=dt.date.fromisoformat(rec['cveMetadata']['datePublished'][:10]); age=(ASOF-pub).days
+        k=kevmap.get(ev['cves'][0]); s=ssvc_of(rec) or {'expl':None,'auto':False,'impact':None,'date':''}; cv=cvss_of(rec)
+        days=sorted((dt.date.fromisoformat(x)-pub).days for c in ev['cves'] for x in repo_dates(c))
+        now,nd=epss(ev['cves'][0]); epss_date=nd or epss_date
+        hist={}
+        for n in (1,3,7,14,30,90):
+            if pub+dt.timedelta(days=n)<ASOF:
+                v,_=epss(ev['cves'][0],pub+dt.timedelta(days=n))
+                if v is not None: hist[str(n)]=v
+                time.sleep(0.3)
+        term=' OR '.join(ev['cves'])
+        iss={w:issue_count(term,pub+dt.timedelta(days=int(w))) for w in ('5','14','30')}; iss['all']=issue_count(term)
+        mods={name:m.get('type') for name,m in msf.items() if any(r.upper() in ev['cves'] for r in m.get('references',[]))}
+        events.append({'n':ev['n'],'cves':ev['cves'],'product':ev['product'],'pub':str(pub),'age':age,
+          'kev':k and k['dateAdded'],'kevDay':k and (dt.date.fromisoformat(k['dateAdded'])-pub).days,'kevDue':k and k.get('dueDate'),'forensic':k and k.get('forensicTriage'),
+          'ransom':bool(k and k['knownRansomwareCampaignUse']=='Known'),'expl':s['expl'],'auto':s['auto'],'impact':s['impact'],'ssvcDate':s['date'],
+          'cvss':cv and cv['score'],'cvssVer':cv and cv['ver'],'cvssSrc':cv and cv['src'],'epssNow':now,'epss':hist,'days':days,'iss':iss,
+          'nuclei':any(c in nuc for c in ev['cves']),'msfExploit':sum(1 for t in mods.values() if t=='exploit'),'msfAux':sum(1 for t in mods.values() if t!='exploit')})
+        print('event',ev['n'],len(days),iss,file=sys.stderr)
+    # 5. Baseline population: published since KEV began, and on KEV or with >= MINREPOS repositories
+    cand=set(c for c in kevmap if int(c.split('-')[1])>=2021)
+    for y in range(2021,ASOF.year+1):
+        for f in glob.glob(os.path.join(repo_dir,str(y),'CVE-*.json')):
+            try:
+                if len(json.load(open(f)))>=MINREPOS: cand.add(os.path.basename(f)[:-5])
+            except Exception: pass
+    with ThreadPoolExecutor(12) as ex: recs=dict(zip(sorted(cand),ex.map(lambda c:cve_record(c,False),sorted(cand))))
+    pop=[];missing=[]
+    named={c:e['n'] for e in events for c in e['cves']}
+    for c in sorted(cand):
+        rec=recs[c]
+        if not rec or not rec['cveMetadata'].get('datePublished'): missing.append(c); continue
+        pub=dt.date.fromisoformat(rec['cveMetadata']['datePublished'][:10])
+        if pub<KEV_START: continue
+        k=kevmap.get(c); s=ssvc_of(rec); d=[(dt.date.fromisoformat(x)-pub).days for x in repo_dates(c)]
+        prod=(k['vendorProject']+' '+k['product']) if k else ' '.join(x for x in [((rec['containers']['cna'].get('affected') or [{}])[0].get('vendor') or ''),((rec['containers']['cna'].get('affected') or [{}])[0].get('product') or '')] if x and x.lower()!='n/a')
+        pop.append([c,str(pub),(ASOF-pub).days,sum(x<=5 for x in d),sum(x<=14 for x in d),sum(x<=30 for x in d),len(d),
+                    (dt.date.fromisoformat(k['dateAdded'])-pub).days if k else None,int(bool(k and k['knownRansomwareCampaignUse']=='Known')),int(bool(s and s['auto'])),prod[:60],named.get(c,'')])
+    if len(missing)>25: sys.exit('Too many CVE records missing: %d'%len(missing))
+    data={'asOf':str(ASOF),'kevVersion':kev['catalogVersion'],'epssDate':epss_date,'events':events,'pop':pop,'popMissing':len(missing),'minRepos':MINREPOS}
+    json.dump(data,open(os.path.join(HERE,'data.json'),'w'),separators=(',',':'))
+    return data
+
+# --rebuild reuses the last data.json (for guidance or template edits); the default fetches everything again
+data=json.load(open(os.path.join(HERE,'data.json'))) if '--rebuild' in sys.argv else collect()
+events,pop=data['events'],data['pop']
+# 6. Build
+t=open(os.path.join(HERE,'template.html')).read()
+stamp=dt.datetime.now(dt.timezone.utc); build='SNR-'+stamp.strftime('%Y%m%d-%H%MZ')
+cl=json.load(open(os.path.join(HERE,'changelog.json')))
+for c in cl:
+    if c['build']=='THIS': c['build']=build
+json.dump(cl,open(os.path.join(HERE,'changelog.json'),'w'),indent=1)
+for a,b in (('__DATA__',json.dumps(data,separators=(',',':'))),('__PLAYBOOKS__',open(os.path.join(HERE,'playbooks.json')).read()),('__CHANGELOG__',open(os.path.join(HERE,'changelog.json')).read()),('__BUILD__',build),('__STAMP__',stamp.strftime('%Y-%m-%d %H:%M:%S'))):
+    t=t.replace(a,b)
+open(os.path.join(HERE,'index.html'),'w').write(t)
+if os.path.isdir(os.path.join(HERE,'..','.git')): open(os.path.join(HERE,'..','index.html'),'w').write(t)  # GitHub Pages serves the repo root
+print(build,'events',len(events),'population',len(pop),'missing',data['popMissing'])

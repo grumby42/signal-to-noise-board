@@ -1,0 +1,613 @@
+{
+ "reviewed": "2026-12-13",
+ "unread": [
+  {
+   "name": "Microsoft Security Update Guide entry for CVE-2026-142748",
+   "url": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748",
+   "why": "The page needs JavaScript and returned no content to this pipeline. Nothing on this board is taken from it."
+  },
+  {
+   "name": "CISA BOD 26-04 implementation guidance (Forensics Triage Requirements)",
+   "url": "https://www.cisa.gov/news-events/directives/bod-26-04-implementation-guidance-prioritizing-security-updates-based-risk",
+   "why": "The fetch failed. The board shows the KEV forensic-triage flag but does not describe what the requirement contains."
+  }
+ ],
+ "events": {
+  "NemesIIS": {
+   "sources": {
+    "H": {
+     "name": "Huntress: Exploitation of NemesIIS targets IIS servers running ASP.NET",
+     "kind": "First-hand telemetry",
+     "url": "https://huntress.com/blog/nemesiis-exploitation-iis-aspnet",
+     "read": "Copy dated 2026-12-12 18:39 UTC. First 100,000 of 132,273 characters read."
+    },
+    "F": {
+     "name": "Field Effect: NemesIIS, how the campaign evolved",
+     "kind": "First-hand telemetry",
+     "url": "https://fieldeffect.com/blog/nemesiis-how-the-campaign-evolved",
+     "read": "Copy dated 2026-12-13 00:41 UTC."
+    },
+    "A": {
+     "name": "Armis: NemesIIS and IIS2Bleed advisory summary",
+     "kind": "Secondary summary",
+     "url": "https://www.servicenow.com/community/armis-blog/updated-nemesiis-cve-2026-142748-iis2bleed-cve-2026-145705/ba-p/3628979",
+     "read": "Read 2026-12-13."
+    },
+    "K": {
+     "name": "CISA KEV entry for CVE-2026-142748",
+     "kind": "Government record",
+     "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-142748",
+     "read": "Catalog pulled with each data refresh."
+    }
+   },
+   "under": [
+    {
+     "text": "Patching does not end it. Web shells already written, scheduled tasks and Run keys stay on the host, and stolen ASP.NET machine keys stay valid until rotated.",
+     "src": [
+      "F",
+      "H"
+     ]
+    },
+    {
+     "text": "CISA lists it as exploited with known ransomware use, set a three-day federal deadline, and flags it for forensic triage.",
+     "src": [
+      "K"
+     ]
+    },
+    {
+     "text": "Windows Server 2012 and 2012 R2 have no fix. Both reporters say to take them offline or isolate and migrate.",
+     "src": [
+      "H",
+      "F"
+     ]
+    }
+   ],
+   "over": [
+    {
+     "text": "The scope is IIS sites running classic ASP.NET on .NET Framework. ASP.NET Core and .NET 5 or later are reported as not affected.",
+     "src": [
+      "A"
+     ]
+    },
+    {
+     "text": "A 404 or 500 response to a probe is inconclusive. It is not evidence of compromise by itself.",
+     "src": [
+      "F",
+      "H"
+     ]
+    },
+    {
+     "text": "A full rebuild is advised when something beyond basic discovery ran, or when integrity cannot be established. It is not advised for every probed server.",
+     "src": [
+      "H",
+      "F"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "t": "Collect once",
+     "layer": "Web tier",
+     "text": "IIS, HTTPERR, reverse-proxy and WAF logs from 8 December onward. Request headers are not in IIS logs, so the proxy or WAF copy is needed for header-based checks.",
+     "own": "SA",
+     "use": [
+      "IR",
+      "DF",
+      "DE"
+     ],
+     "src": [
+      "F",
+      "H"
+     ]
+    },
+    {
+     "t": "Collect once",
+     "layer": "Endpoint",
+     "text": "Process-start telemetry for every child of w3wp.exe on IIS hosts.",
+     "own": "SA",
+     "use": [
+      "IR",
+      "DF",
+      "DE"
+     ],
+     "src": [
+      "H",
+      "F",
+      "A"
+     ]
+    },
+    {
+     "t": "Collect once",
+     "layer": "Host files",
+     "text": "C:\\Windows\\TEMP\\o_*.txt command-output files. Copy them before any reboot.",
+     "own": "IR",
+     "use": [
+      "DF",
+      "SA"
+     ],
+     "src": [
+      "H",
+      "F",
+      "A"
+     ]
+    },
+    {
+     "t": "Look for",
+     "layer": "Web tier",
+     "text": "Request paths with Unicode quote characters or U+2028, repeated dot segments, padding to roughly 250 to 300 characters, or traversal toward a WinSxS default.aspx.",
+     "own": "SA",
+     "use": [
+      "DE",
+      "DF"
+     ],
+     "src": [
+      "H",
+      "A",
+      "F"
+     ]
+    },
+    {
+     "t": "Look for",
+     "layer": "Endpoint",
+     "text": "w3wp.exe starting cmd.exe, vbc.exe, whoami.exe, ipconfig.exe or other discovery tools, and searches for machineKey values using findstr, reg.exe, appcmd.exe or aspnet_regiis.exe.",
+     "own": "SA",
+     "use": [
+      "DE",
+      "IR",
+      "DF"
+     ],
+     "src": [
+      "H",
+      "F",
+      "A"
+     ]
+    },
+    {
+     "t": "Look for",
+     "layer": "Web tier",
+     "text": "The strings NEMESIIS-RCE, X-NemesIIS or X-Marker in requests or responses.",
+     "own": "SA",
+     "use": [
+      "DE",
+      "DF"
+     ],
+     "src": [
+      "H",
+      "F",
+      "A"
+     ]
+    },
+    {
+     "t": "Look for",
+     "layer": "Web tier",
+     "text": "A 500 response with Win32 status 1236 after a long delay. Field Effect treats this as possible command execution.",
+     "own": "SA",
+     "use": [
+      "IR"
+     ],
+     "src": [
+      "F"
+     ]
+    },
+    {
+     "t": "Trend",
+     "layer": "Web tier",
+     "text": "Daily count of requests matching the path patterns above, per site and per source address.",
+     "own": "SA",
+     "use": [
+      "DE"
+     ],
+     "src": [
+      "H",
+      "A",
+      "F"
+     ]
+    },
+    {
+     "t": "Trend",
+     "layer": "Network",
+     "text": "Outbound connections started by IIS worker processes.",
+     "own": "SA",
+     "use": [
+      "IR",
+      "DE"
+     ],
+     "src": [
+      "A"
+     ]
+    },
+    {
+     "t": "Trend",
+     "layer": "Host files",
+     "text": "New .aspx or .ashx files and new handler mappings in web.config under web roots.",
+     "own": "SA",
+     "use": [
+      "IR",
+      "DF",
+      "DE"
+     ],
+     "src": [
+      "F",
+      "H"
+     ]
+    },
+    {
+     "t": "Do",
+     "layer": "Containment",
+     "text": "Isolate a server with confirmed execution before rebooting it. Preserve IIS logs and the o_*.txt files first.",
+     "own": "IR",
+     "use": [
+      "DF"
+     ],
+     "src": [
+      "H",
+      "F"
+     ]
+    },
+    {
+     "t": "Do",
+     "layer": "Remediation",
+     "text": "Install the 8 December .NET Framework update and restart the server before rotating keys. Huntress also calls for the 10 December out-of-band IIS update and says restarting IIS alone is not enough.",
+     "own": "IR",
+     "use": [
+      "SA"
+     ],
+     "src": [
+      "F",
+      "H"
+     ]
+    },
+    {
+     "t": "Do",
+     "layer": "Credentials",
+     "text": "Rotate ASP.NET machine keys, including on restored backups. Rotate application-pool, service, domain and cloud credentials found in applicationHost.config or web.config.",
+     "own": "IR",
+     "use": [
+      "DF"
+     ],
+     "src": [
+      "H",
+      "F"
+     ]
+    },
+    {
+     "t": "Do",
+     "layer": "Persistence",
+     "text": "Check for unknown scheduled tasks, Run values, hidden local administrators, new IIS modules and web shells. Field Effect names tasks WinComponent, WinUpdate, WinWatchdog and npp_<number>.",
+     "own": "IR",
+     "use": [
+      "DF",
+      "SA"
+     ],
+     "src": [
+      "H",
+      "F"
+     ]
+    },
+    {
+     "t": "Examine",
+     "layer": "Host files",
+     "text": "Temporary ASP.NET Files folders for .vb source files and App_Web_*.dll assemblies that the application did not create.",
+     "own": "DF",
+     "use": [
+      "IR"
+     ],
+     "src": [
+      "H"
+     ]
+    },
+    {
+     "t": "Examine",
+     "layer": "Windows logs",
+     "text": "Security event 4663 on the WinSxS default.aspx and on ASP.NET temporary folders. This exists only where file-system auditing and a SACL were already set. Sysmon events 1, 11 and 23 where Sysmon runs.",
+     "own": "DF",
+     "use": [
+      "DE"
+     ],
+     "src": [
+      "H"
+     ]
+    },
+    {
+     "t": "Examine",
+     "layer": "Host files",
+     "text": "Web shell names differ by reporter: _vti_<6 hex>.aspx in aspnet_client and similar folders (Huntress); default_jsbg.ashx, w<8 hex>.aspx and lib_<random>.aspx (Field Effect).",
+     "own": "DF",
+     "use": [
+      "IR",
+      "SA"
+     ],
+     "src": [
+      "H",
+      "F"
+     ]
+    },
+    {
+     "t": "Examine",
+     "layer": "Impact",
+     "text": "Ransomware artifacts also differ by reporter: a .sorry extension with a README.md note from 12 December (Huntress), and a .rox extension with RECOVERY INFORMATION.txt that Field Effect relays from others and did not observe.",
+     "own": "DF",
+     "use": [
+      "IR"
+     ],
+     "src": [
+      "H",
+      "F"
+     ]
+    },
+    {
+     "t": "Answer",
+     "layer": "Scope",
+     "text": "Which payloads ran, which credentials and machine keys were readable, and whether connected systems were reached.",
+     "own": "DF",
+     "use": [
+      "IR"
+     ],
+     "src": [
+      "F"
+     ]
+    }
+   ],
+   "note": "Indicator lists (addresses, hashes, file names) are kept at the sources and are not copied here, because they change and need their context."
+  },
+  "PHP2Shell": {
+   "sources": {
+    "U": {
+     "name": "Unit 42 threat brief: CVE-2026-109618 and CVE-2026-109619",
+     "kind": "First-hand telemetry",
+     "url": "https://unit42.paloaltonetworks.com/cve-2026-109618-cve-2026-109619/",
+     "read": "Copy dated 2026-12-12 15:45 UTC. Page last updated 2026-11-19."
+    },
+    "G1": {
+     "name": "PHP advisory GHSA-w8hw-w9fx-j79w (CVE-2026-109618)",
+     "kind": "Vendor advisory",
+     "url": "https://github.com/php/php-src/security/advisories/GHSA-w8hw-w9fx-j79w",
+     "read": "Copy dated 2026-10-25 07:35 UTC. The advisory may have changed since."
+    },
+    "G2": {
+     "name": "PHP advisory GHSA-6wmf-4rv5-p3rp (CVE-2026-109619)",
+     "kind": "Vendor advisory",
+     "url": "https://github.com/php/php-src/security/advisories/GHSA-6wmf-4rv5-p3rp",
+     "read": "Copy dated 2026-11-29 15:31 UTC."
+    },
+    "K": {
+     "name": "CISA KEV entries for CVE-2026-109618 and CVE-2026-109619",
+     "kind": "Government record",
+     "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-109618",
+     "read": "Catalog pulled with each data refresh."
+    }
+   },
+   "under": [
+    {
+     "text": "Both CVEs are on CISA's exploited list, with a three-day federal deadline and a forensic-triage flag.",
+     "src": [
+      "K"
+     ]
+    },
+    {
+     "text": "Updating PHP is the only complete fix. The PHP project says no configuration change fully mitigates either flaw.",
+     "src": [
+      "G1",
+      "G2"
+     ]
+    },
+    {
+     "text": "Unit 42 confirmed active exploitation against internet-exposed PAN-OS management interfaces.",
+     "src": [
+      "U"
+     ]
+    }
+   ],
+   "over": [
+    {
+     "text": "The exploitation Unit 42 confirmed is narrow: about 0.02% of Palo Alto's installed base had exposed management interfaces and were impacted.",
+     "src": [
+      "U"
+     ]
+    },
+    {
+     "text": "Unit 42 withdrew its 23 October link between these CVEs and a European government intrusion two days later.",
+     "src": [
+      "U"
+     ]
+    },
+    {
+     "text": "In the advisory copy read here, full remote code execution for CVE-2026-109618 was validated on Apache mod_php only. PHP-FPM was judged susceptible from source analysis without a complete exploit.",
+     "src": [
+      "G1"
+     ]
+    },
+    {
+     "text": "CISA records ransomware use as unknown.",
+     "src": [
+      "K"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "t": "Collect once",
+     "layer": "Endpoint",
+     "text": "Process-start telemetry for children of web-server and PHP worker processes: apache2, httpd, php-fpm, php-cgi, lsphp, litespeed, frankenphp.",
+     "own": "SA",
+     "use": [
+      "IR",
+      "DF",
+      "DE"
+     ],
+     "src": [
+      "U"
+     ]
+    },
+    {
+     "t": "Collect once",
+     "layer": "Network",
+     "text": "Firewall threat logs for PHP-related vulnerability signatures where a Palo Alto firewall is in path. Unit 42 names Threat ID 543004.",
+     "own": "SA",
+     "use": [
+      "IR",
+      "DE"
+     ],
+     "src": [
+      "U"
+     ]
+    },
+    {
+     "t": "Collect once",
+     "layer": "Inventory",
+     "text": "The PHP version actually serving each site, checked against the fixed releases 8.2.35, 8.3.36, 8.4.27 and 8.5.12.",
+     "own": "SA",
+     "use": [
+      "IR"
+     ],
+     "src": [
+      "G1",
+      "G2"
+     ]
+    },
+    {
+     "t": "Look for",
+     "layer": "Endpoint",
+     "text": "Shells or interpreters started by a web-server or PHP worker process, or by a web service account such as www-data, apache or nginx outside a login session.",
+     "own": "SA",
+     "use": [
+      "DE",
+      "IR",
+      "DF"
+     ],
+     "src": [
+      "U"
+     ]
+    },
+    {
+     "t": "Look for",
+     "layer": "Endpoint",
+     "text": "From those processes: discovery commands, curl or wget writing a file, chmod +x in /tmp or /dev/shm, reverse shells, new cron entries or authorized_keys, and requests to 169.254.169.254.",
+     "own": "SA",
+     "use": [
+      "DE",
+      "IR",
+      "DF"
+     ],
+     "src": [
+      "U"
+     ]
+    },
+    {
+     "t": "Look for",
+     "layer": "Web tier",
+     "text": "Multipart requests built to exhaust memory: no content length, many part headers, empty file controls or deeply nested field names.",
+     "own": "SA",
+     "use": [
+      "DE"
+     ],
+     "src": [
+      "G1"
+     ]
+    },
+    {
+     "t": "Trend",
+     "layer": "Network",
+     "text": "External source addresses reaching zones that are not meant to face the internet, filtered to the PHP signatures above.",
+     "own": "SA",
+     "use": [
+      "DE",
+      "IR"
+     ],
+     "src": [
+      "U"
+     ]
+    },
+    {
+     "t": "Trend",
+     "layer": "Inventory",
+     "text": "Hosts still below a fixed PHP release, and hosts with session.upload_progress.enabled left on.",
+     "own": "SA",
+     "use": [
+      "IR"
+     ],
+     "src": [
+      "G1",
+      "G2"
+     ]
+    },
+    {
+     "t": "Do",
+     "layer": "Remediation",
+     "text": "Update PHP to a fixed release. Where an interim setting is used instead, restart every worker so it takes effect.",
+     "own": "IR",
+     "use": [
+      "SA"
+     ],
+     "src": [
+      "G1",
+      "G2"
+     ]
+    },
+    {
+     "t": "Do",
+     "layer": "Remediation",
+     "text": "Interim only: set session.upload_progress.enabled to 0, set fatal_error_backtraces to 0 on PHP 8.5, bound request size and multipart parts at the frontend, and block multipart where the application does not use it.",
+     "own": "IR",
+     "use": [
+      "DE"
+     ],
+     "src": [
+      "G2",
+      "G1"
+     ]
+    },
+    {
+     "t": "Do",
+     "layer": "Containment",
+     "text": "Remove internet access to PAN-OS management interfaces, restrict them to trusted internal addresses and apply the PAN-OS fixes.",
+     "own": "IR",
+     "use": [
+      "SA"
+     ],
+     "src": [
+      "U"
+     ]
+    },
+    {
+     "t": "Examine",
+     "layer": "Indicators",
+     "text": "Unit 42 publishes no addresses, hashes or file names for this activity. Examination is behaviour-based, from the process and firewall records above.",
+     "own": "DF",
+     "use": [
+      "IR",
+      "SA"
+     ],
+     "src": [
+      "U"
+     ]
+    },
+    {
+     "t": "Examine",
+     "layer": "Privilege",
+     "text": "Unit 42 relays a Dream Research report of these flaws being chained with a Linux kernel privilege-escalation flaw to reach root. Unit 42 does not present this as its own observation.",
+     "own": "DF",
+     "use": [
+      "IR"
+     ],
+     "src": [
+      "U"
+     ]
+    },
+    {
+     "t": "Answer",
+     "layer": "Scope",
+     "text": "Whether a compromise predates the fix. The Unit 42 page does not say that patching or its protections remove access already gained.",
+     "own": "DF",
+     "use": [
+      "IR"
+     ],
+     "src": [
+      "U"
+     ]
+    }
+   ],
+   "note": "The Siemens product advisories linked from the CVE record were not read for this build."
+  }
+ }
+}

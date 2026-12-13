@@ -1,0 +1,14 @@
+[
+ {
+  "build": "SNR-20261213-1229Z",
+  "text": "First build. 20 named vulnerabilities, repositories as the only chatter channel, four evidence rungs."
+ },
+ {
+  "build": "SNR-20261213-1243Z",
+  "text": "Added issues as a second chatter channel, the inside-the-window evidence option, public tooling columns and the two summaries."
+ },
+ {
+  "build": "SNR-20261213-1306Z",
+  "text": "Added role guidance for NemesIIS and PHP2Shell with a source on every line, the baseline against every tracked CVE, the 30-day watch list, the SSVC assessment date and lines for the weekly brief. The summary for executives now uses the baseline, not the hand-picked list."
+ }
+]
