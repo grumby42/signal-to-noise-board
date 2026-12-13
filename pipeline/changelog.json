@@ -24,7 +24,7 @@
   "text": "Replaced the generic reach table with an open-doors table: affected version ranges, components and workarounds from the CVE record, settings and exposures from the guidance sources, and a link to the Nuclei template where one exists."
  },
  {
-  "build": "THIS",
+  "build": "SNR-20261213-1703Z",
   "text": "NemesIIS guidance widened beyond internet-facing web servers: IIS installed as part of other products, internal servers, and application pool identities, all from Field Effect's mass-exploitation report. The executive question now asks about internal systems too."
  }
 ]
