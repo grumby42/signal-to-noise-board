@@ -1,0 +1,219 @@
+{
+ "asOf": "2026-12-13",
+ "fetched": "2026-12-13T13:44:35Z",
+ "events": {
+  "Log4Shell": {
+   "hn": {
+    "5": 37,
+    "14": 49,
+    "30": 50,
+    "all": 59
+   },
+   "news": null,
+   "newsWhy": "outside window"
+  },
+  "Spring4Shell": {
+   "hn": {
+    "5": 6,
+    "14": 12,
+    "30": 12,
+    "all": 13
+   },
+   "news": null,
+   "newsWhy": "outside window"
+  },
+  "Follina": {
+   "hn": {
+    "5": 2,
+    "14": 2,
+    "30": 2,
+    "all": 5
+   },
+   "news": null,
+   "newsWhy": "outside window"
+  },
+  "ProxyNotShell": {
+   "hn": {
+    "5": 0,
+    "14": 0,
+    "30": 0,
+    "all": 0
+   },
+   "news": null,
+   "newsWhy": "outside window"
+  },
+  "Text4Shell": {
+   "hn": {
+    "5": 6,
+    "14": 7,
+    "30": 7,
+    "all": 7
+   },
+   "news": null,
+   "newsWhy": "outside window"
+  },
+  "SpookySSL": {
+   "hn": {
+    "5": 10,
+    "14": 10,
+    "30": 11,
+    "all": 15
+   },
+   "news": null,
+   "newsWhy": "outside window"
+  },
+  "MOVEit Transfer SQLi": {
+   "hn": {
+    "5": 1,
+    "14": 2,
+    "30": 3,
+    "all": 5
+   },
+   "news": null,
+   "newsWhy": "outside window"
+  },
+  "Citrix Bleed": {
+   "hn": {
+    "5": 0,
+    "14": 0,
+    "30": 0,
+    "all": 0
+   },
+   "news": null,
+   "newsWhy": "outside window"
+  },
+  "Looney Tunables": {
+   "hn": {
+    "5": 8,
+    "14": 8,
+    "30": 8,
+    "all": 11
+   },
+   "news": null,
+   "newsWhy": "outside window"
+  },
+  "HTTP/2 Rapid Reset": {
+   "hn": {
+    "5": 8,
+    "14": 8,
+    "30": 8,
+    "all": 8
+   },
+   "news": null,
+   "newsWhy": "outside window"
+  },
+  "XZ Utils backdoor": {
+   "hn": {
+    "5": 11,
+    "14": 13,
+    "30": 14,
+    "all": 18
+   },
+   "news": null,
+   "newsWhy": "outside window"
+  },
+  "regreSSHion": {
+   "hn": {
+    "5": 26,
+    "14": 28,
+    "30": 28,
+    "all": 31
+   },
+   "news": null,
+   "newsWhy": "outside window"
+  },
+  "CUPS (cups-browsed)": {
+   "hn": {
+    "5": 1,
+    "14": 3,
+    "30": 3,
+    "all": 4
+   },
+   "news": null,
+   "newsWhy": "outside window"
+  },
+  "IngressNightmare": {
+   "hn": {
+    "5": 3,
+    "14": 3,
+    "30": 3,
+    "all": 3
+   },
+   "news": null,
+   "newsWhy": "outside window"
+  },
+  "Citrix Bleed 2": {
+   "hn": {
+    "5": 0,
+    "14": 0,
+    "30": 2,
+    "all": 3
+   },
+   "news": null,
+   "newsWhy": "outside window"
+  },
+  "ToolShell": {
+   "hn": {
+    "5": 9,
+    "14": 10,
+    "30": 10,
+    "all": 12
+   },
+   "news": null,
+   "newsWhy": "outside window"
+  },
+  "React2Shell": {
+   "hn": {
+    "5": 37,
+    "14": 44,
+    "30": 46,
+    "all": 47
+   },
+   "news": null,
+   "newsWhy": "outside window"
+  },
+  "PHP2Shell": {
+   "hn": {
+    "5": 68,
+    "14": 71,
+    "30": 71,
+    "all": 73
+   },
+   "news": null
+  },
+  "NemesIIS": {
+   "hn": {
+    "5": 16,
+    "14": 16,
+    "30": 16,
+    "all": 16
+   },
+   "news": null
+  },
+  "IIS2Bleed": {
+   "hn": {
+    "5": 2,
+    "14": 2,
+    "30": 2,
+    "all": 2
+   },
+   "news": null
+  }
+ },
+ "status": {
+  "hn": {
+   "ok": 20,
+   "failed": []
+  },
+  "news": {
+   "ok": 0,
+   "failed": [
+    "PHP2Shell: HTTP 429",
+    "NemesIIS: unexpected answer shape: KeyError('timeline') keys=[]",
+    "IIS2Bleed: HTTP 429"
+   ],
+   "outsideWindow": 17,
+   "windowDays": 330
+  }
+ }
+}
