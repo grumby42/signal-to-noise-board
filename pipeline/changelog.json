@@ -12,7 +12,7 @@
   "text": "Added role guidance for NemesIIS and PHP2Shell with a source on every line, the baseline against every tracked CVE, the 30-day watch list, the SSVC assessment date and lines for the weekly brief. The summary for executives now uses the baseline, not the hand-picked list."
  },
  {
-  "build": "THIS",
+  "build": "SNR-20261213-1415Z",
   "text": "Added Hacker News as a third chatter channel, fetched in GitHub Actions. News articles are requested from GDELT each build and shown only when the request succeeds. The repository is now the source of truth and carries an MIT licence."
  }
 ]
