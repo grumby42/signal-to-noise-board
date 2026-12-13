@@ -31,8 +31,8 @@ def hn(cves,pub):
 def news(cves,pub,now):
     q=' OR '.join('"'+c+'"' for c in cves); q='('+q+')' if len(cves)>1 else q
     start=(pub-dt.timedelta(days=2)).strftime('%Y%m%d000000'); end=now.strftime('%Y%m%d%H%M%S')
-    time.sleep(8)
-    j,err=get('https://api.gdeltproject.org/api/v2/doc/doc?query='+urllib.parse.quote(q)+'&mode=timelinevolraw&format=json&startdatetime='+start+'&enddatetime='+end,tries=2,pause=20)
+    time.sleep(40)  # GDELT rate-limits shared build servers; space the requests well apart
+    j,err=get('https://api.gdeltproject.org/api/v2/doc/doc?query='+urllib.parse.quote(q)+'&mode=timelinevolraw&format=json&startdatetime='+start+'&enddatetime='+end,tries=2,pause=45)
     if j is None: return None,err
     if 'timeline' not in j: return None,'GDELT answered with no timeline for this search'
     try:
