@@ -32,8 +32,8 @@ def news(cves,pub):
     if (ASOF-pub).days>GDELT_DAYS: return None,'published more than %d days ago, outside the window this pipeline asks GDELT for'%GDELT_DAYS
     q=' OR '.join('"'+c+'"' for c in cves); q='('+q+')' if len(cves)>1 else q
     start=(pub-dt.timedelta(days=2)).strftime('%Y%m%d000000'); end=NOW.strftime('%Y%m%d%H%M%S')
-    j,err=get('https://api.gdeltproject.org/api/v2/doc/doc?query='+urllib.parse.quote(q)+'&mode=timelinevolraw&format=json&startdatetime='+start+'&enddatetime='+end,tries=3,pause=10)
-    time.sleep(6)
+    time.sleep(20)
+    j,err=get('https://api.gdeltproject.org/api/v2/doc/doc?query='+urllib.parse.quote(q)+'&mode=timelinevolraw&format=json&startdatetime='+start+'&enddatetime='+end,tries=4,pause=30)
     if j is None: return None,err
     try:
         days={}
@@ -56,6 +56,15 @@ for ev in json.load(open(os.path.join(HERE,'events.json'))):
         else: fail['news'].append(ev['n']+': '+str(err))
     else: ok['news']+=1
     res['events'][ev['n']]=row; print(ev['n'],row,file=sys.stderr)
+diag={}
+for label,q in (('cve_quoted','"CVE-2026-142748"'),('cve_bare','CVE-2026-142748'),('name','NemesIIS'),('name_artlist','NemesIIS')):
+    time.sleep(25)
+    mode='artlist&maxrecords=5' if label=='name_artlist' else 'timelinevolraw'
+    u='https://api.gdeltproject.org/api/v2/doc/doc?query='+urllib.parse.quote(q)+'&mode='+mode+'&format=json&timespan=14d'
+    r=subprocess.run(['curl','-s','-L','-m','60','-w','\n%{http_code}','-A','signal-to-noise-board (github.com/grumby42/signal-to-noise-board)',u],capture_output=True,text=True)
+    diag[label]=r.stdout[-700:] if len(r.stdout)>700 else r.stdout
+    diag[label+'_head']=r.stdout[:500]
+res['diag']=diag
 res['status']={'hn':{'ok':ok['hn'],'failed':fail['hn']},'news':{'ok':ok['news'],'failed':fail['news'],'outsideWindow':skipped,'windowDays':GDELT_DAYS}}
 json.dump(res,open(os.path.join(HERE,'extra.json'),'w'),indent=1)
 print(json.dumps(res['status']))
