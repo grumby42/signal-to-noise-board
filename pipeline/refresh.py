@@ -96,6 +96,19 @@ def affected_of(rec):
         out.append((name+(': '+'; '.join(vs[:4])+(' (and %d more ranges)'%(len(vs)-4) if len(vs)>4 else '') if vs else ': listed as affected, no version range given'))[:300])
     wk=rec['containers']['cna'].get('workarounds') or []
     return {'list':out[:6],'more':max(0,len(out)-6),'components':comps[:4],'workaround':(wk[0].get('value') or '').strip()[:420] if wk else ''}
+NOT_ADVISORY_SITES={'twitter.com','x.com','news.ycombinator.com','packetstormsecurity.com','seclists.org','exploit-db.com'}
+def ref_sites(recs):
+    """Distinct sites the CVE record(s) link to, most-linked first. Exploit archives and social sites are left out; nothing else is classified."""
+    cnt={}
+    for rec in recs:
+        refs=[x.get('url','') for x in rec['containers']['cna'].get('references',[])]
+        for ad in rec['containers'].get('adp',[]): refs+=[x.get('url','') for x in ad.get('references',[])]
+        for u in set(refs):
+            h=urllib.parse.urlparse(u).netloc.lower()
+            if h.startswith('www.'): h=h[4:]
+            if h and '.' in h and h not in NOT_ADVISORY_SITES: cnt[h]=cnt.get(h,0)+1
+    hosts=sorted(cnt,key=lambda h:(-cnt[h],h))
+    return {'n':len(hosts),'hosts':hosts[:10]}
 def cvss_of(rec):
     for cont,src in [(rec['containers']['cna'],'CNA')]+[(a,a.get('providerMetadata',{}).get('shortName','ADP')) for a in rec['containers'].get('adp',[])]:
         for m in cont.get('metrics',[]):
@@ -164,6 +177,7 @@ def collect():
           'ransom':bool(k and k['knownRansomwareCampaignUse']=='Known'),'expl':s['expl'],'auto':s['auto'],'impact':s['impact'],'ssvcDate':s['date'],
           'cvss':cv and cv['score'],'cvssVer':cv and cv['ver'],'cvssSrc':cv and cv['src'],'epssNow':now,'epss':hist,'days':days,'iss':iss,
           'affected':affected_of(rec),'nucleiPath':next((nucpath[c] for c in ev['cves'] if c in nucpath),None),'msfNames':sorted(mods)[:4],
+      'refSites':ref_sites(recs),
       'vector':vector_of(rec),'weakness':weakness_of(rec,k),'links':links_of(rec,k),'kevName':k and k.get('vulnerabilityName'),'desc':((rec['containers']['cna'].get('descriptions') or [{}])[0].get('value') or '')[:420],
       'nuclei':any(c in nuc for c in ev['cves']),'msfExploit':sum(1 for t in mods.values() if t=='exploit'),'msfAux':sum(1 for t in mods.values() if t!='exploit')})
         print('event',ev['n'],len(days),iss,file=sys.stderr)

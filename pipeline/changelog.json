@@ -26,5 +26,9 @@
  {
   "build": "SNR-20261213-1703Z",
   "text": "NemesIIS guidance widened beyond internet-facing web servers: IIS installed as part of other products, internal servers, and application pool identities, all from Field Effect's mass-exploitation report. The executive question now asks about internal systems too."
+ },
+ {
+  "build": "THIS",
+  "text": "Every row of the open-doors table now lists the other sites its CVE record links to, as a prompt to check for the affected part inside other vendors' products."
  }
 ]

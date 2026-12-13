@@ -332,7 +332,7 @@ a.sc:hover{border-color:var(--ink);color:var(--ink)}
 </style>
 <section class="panel" id="doors">
   <h2>Open doors: what to check in your own environment</h2>
-  <p class="sub">One row per named vulnerability. Versions and workarounds are copied from the CVE record, where "before X" is the record’s own upper bound. Settings and exposures come from the guidance sources and carry their source tag. Where a column says nothing is stated, the records do not say and this page does not guess.</p>
+  <p class="sub">One row per named vulnerability. Versions and workarounds are copied from the CVE record, where "before X" is the record’s own upper bound. Settings and exposures come from the guidance sources and carry their source tag. Where a column says nothing is stated, the records do not say and this page does not guess. The list of linked sites is a prompt to look further: when another product vendor appears in it, that vendor has published about this flaw, usually because its product contains the affected part. The list is never complete.</p>
   <div class="scroll"><table class="mini" id="surfTbl"><thead><tr><th>Vulnerability</th><th>How an attacker reaches it</th><th>Affected versions</th><th>Doors to check</th><th>Test it yourself</th></tr></thead><tbody></tbody></table></div>
 </section>
 
@@ -673,7 +673,9 @@ function attacked(){
     if(g&&g.doors&&g.doors.length){ any=true; c4.append(el('span','from','From the guidance sources')); const ul=el('ul'); g.doors.forEach(x=>{ const li=el('li',null,x.text); srcChips(li,x.src,g.sources); ul.append(li); }); c4.append(ul); }
     if(af.components.length){ any=true; c4.append(el('span','from','Component named in the CVE record')); c4.append(el('div',null,af.components.join(', '))); }
     if(af.workaround){ any=true; const f=el('span','from','Workaround, in the CVE record\u2019s words'); f.style.marginTop='6px'; c4.append(f); c4.append(el('div',null,af.workaround+(af.workaround.length>=420?'\u2026':''))); }
-    if(!any) c4.append(document.createTextNode('Nothing specific is stated in the records. Researched guidance for this one is scheduled.')); tr.append(c4);
+    if(!any) c4.append(document.createTextNode('Nothing specific is stated in the records. Researched guidance for this one is scheduled.'));
+    if(e.refSites&&e.refSites.n){ const f=el('span','from','Where else it may live: '+e.refSites.n+' sites linked from the CVE record'); f.style.marginTop='8px'; c4.append(f); c4.append(el('div','mono',e.refSites.hosts.join(', ')+(e.refSites.n>e.refSites.hosts.length?', and '+(e.refSites.n-e.refSites.hosts.length)+' more':''))); }
+    tr.append(c4);
     const c5=el('td'); if(e.nucleiPath){ const a=el('a',null,'Nuclei template'); a.href='https://github.com/projectdiscovery/nuclei-templates/blob/main/'+e.nucleiPath; a.rel='noopener'; c5.append(a, document.createTextNode(' (tests over '+e.nucleiPath.split('/')[0]+')')); } else c5.append(document.createTextNode(e.nuclei?'Nuclei template exists':'No Nuclei template'));
     c5.append(el('br')); c5.append(document.createTextNode((e.msfNames&&e.msfNames.length)?'Metasploit: ':'No Metasploit module')); if(e.msfNames&&e.msfNames.length){ const m=el('span','mono',e.msfNames.map(x=>x.replace(/^(exploit|auxiliary)_/,'$1/')).join(', ')+((e.msfExploit+e.msfAux)>e.msfNames.length?' and more':'')); c5.append(m); } tr.append(c5);
     tb.append(tr); });
