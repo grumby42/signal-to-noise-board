@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Signal to noise board: one-shot data refresh. Run from the pipeline folder: python3 refresh.py
-Reads events.json, playbooks.json, changelog.json, template.html. Writes data.json and index.html
-(and ../index.html when run inside the repository, for GitHub Pages). Use --rebuild to rebuild from the last data.json.
+Reads events.json, playbooks.json, changelog.json, template.html. Writes data.json, index.html (comparison page)
+and actions.html (action page), plus copies in the repository root for GitHub Pages. Use --rebuild to rebuild from the last data.json.
 Every figure comes from a public source fetched in this run. A failed fetch aborts; nothing is estimated.
 Sources: CISA KEV (GitHub mirror), CVE Program cvelistV5, FIRST EPSS API, nomi-sec/PoC-in-GitHub,
 GitHub issue search, projectdiscovery/nuclei-templates, rapid7/metasploit-framework.
@@ -233,6 +233,14 @@ for c in cl:
 json.dump(cl,open(os.path.join(HERE,'changelog.json'),'w'),indent=1)
 for a,b in (('__DATA__',json.dumps(data,separators=(',',':'))),('__PLAYBOOKS__',open(os.path.join(HERE,'playbooks.json')).read()),('__CHANGELOG__',open(os.path.join(HERE,'changelog.json')).read()),('__BUILD__',build),('__STAMP__',stamp.strftime('%Y-%m-%d %H:%M:%S'))):
     t=t.replace(a,b)
-open(os.path.join(HERE,'index.html'),'w').write(t)
-if os.path.isdir(os.path.join(HERE,'..','.git')): open(os.path.join(HERE,'..','index.html'),'w').write(t)  # GitHub Pages serves the repo root
+PAGES={
+ 'index.html':{'__PAGE__':'compare','__TITLE__':'Signal to noise board','__H1__':'Signal to noise board','__SUB__':'How loud a named vulnerability was, against the public evidence that it was exploited.',
+   '__SEARCH__':'A dashboard comparing how loud named software vulnerabilities were against the public evidence that they were exploited. Pick two to compare side by side, change the time window, and read a map, a ranked ledger and the full data. Dark or light analyst console. Also called a hype versus reality tracker.'},
+ 'actions.html':{'__PAGE__':'actions','__TITLE__':'Signal to noise action board','__H1__':'Action board','__SUB__':'What is moving, what is being attacked, which doors to check in your own environment, and what each team does about it.',
+   '__SEARCH__':'An action page for security teams built from public vulnerability records. It lists fast-moving new vulnerabilities, the products most often added to the CISA exploited list, settings and versions to check, and team tasks for analysts, responders, forensics and detection engineers, each with its source.'}}
+for name,subs in PAGES.items():   # one template, two pages; CSS shows each page its own sections
+    page=t
+    for k,v in subs.items(): page=page.replace(k,v)
+    open(os.path.join(HERE,name),'w').write(page)
+    if os.path.isdir(os.path.join(HERE,'..','.git')): open(os.path.join(HERE,'..',name),'w').write(page)  # GitHub Pages serves the repo root
 print(build,'events',len(events),'population',len(pop),'missing',data['popMissing'])

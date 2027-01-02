@@ -30,5 +30,9 @@
  {
   "build": "SNR-20261213-1927Z",
   "text": "Every row of the open-doors table now lists the other sites its CVE record links to, as a prompt to check for the affected part inside other vendors' products."
+ },
+ {
+  "build": "THIS",
+  "text": "Split into two pages built from the same data: this comparison page and an action page holding what is moving, what is being attacked, open doors and team tasks. No table scrolls sideways on a desktop any more; the full data table is shown as three column sets."
  }
 ]

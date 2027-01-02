@@ -2,7 +2,11 @@
 
 How loud a named software vulnerability was, set against the public evidence that it was exploited.
 
-**Live page:** https://grumby42.github.io/signal-to-noise-board/
+**Comparison page:** https://grumby42.github.io/signal-to-noise-board/
+
+**Action page:** https://grumby42.github.io/signal-to-noise-board/actions.html
+
+Both pages are built from one template and one data pull, so they always carry the same build id.
 
 ## What it shows
 
@@ -22,7 +26,7 @@ How loud a named software vulnerability was, set against the public evidence tha
 
 ## How it updates
 
-`.github/workflows/refresh.yml` runs `pipeline/refresh.py` once a day, and again whenever a pipeline file changes. It rebuilds `index.html` from:
+`.github/workflows/refresh.yml` runs `pipeline/refresh.py` once a day, and again whenever a pipeline file changes. It rebuilds `index.html` and `actions.html` from:
 
 | File | Purpose |
 |---|---|

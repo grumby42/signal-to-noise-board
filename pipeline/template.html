@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Signal to noise board</title>
-<meta name="claude:search" content="A dashboard comparing how loud named software vulnerabilities were against the public evidence that they were exploited. Pick two vulnerabilities to compare side by side, change the time window, and read a ranked ledger, an early-indicator chart and a full data table. Dark or light analyst console with line and dot charts. Also called a hype versus reality tracker or vulnerability noise board.">
+<title>__TITLE__</title>
+<meta name="claude:search" content="__SEARCH__"><meta name="x-unused" content=" how loud named software vulnerabilities were against the public evidence that they were exploited. Pick two vulnerabilities to compare side by side, change the time window, and read a ranked ledger, an early-indicator chart and a full data table. Dark or light analyst console with line and dot charts. Also called a hype versus reality tracker or vulnerability noise board.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -16,7 +16,10 @@
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);-webkit-text-size-adjust:100%}
-.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:16px}
+body[data-page="compare"] :is(#guidance,#watch,#attacked,#doors,#foot-actions){display:none}
+body[data-page="actions"] :is(#controls,#rungs,#tldr,#head-to-head,#map,#ledger,#baseline,#early-tells,#all-data,#brief-lines,#method){display:none}
+body[data-page="actions"] #watch{order:1} body[data-page="actions"] #attacked{order:2} body[data-page="actions"] #doors{order:3} body[data-page="actions"] #guidance{order:4} body[data-page="actions"] #foot-actions{order:5}
+.wrap{max-width:1280px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:16px}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px}
 h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
 h2{font-size:19px;font-weight:700}
@@ -27,11 +30,16 @@ h2{font-size:19px;font-weight:700}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body data-page="__PAGE__">
 <div class="wrap">
 
 <style>
 .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;align-items:flex-end}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tabs a{font:14px var(--body);color:var(--ink2);text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:8px 14px;background:var(--surface)}
+.tabs a b{color:var(--ink);font-weight:600;margin-right:6px}
+body[data-page="compare"] .tabs a[data-p="compare"],body[data-page="actions"] .tabs a[data-p="actions"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+body[data-page="compare"] .tabs a[data-p="compare"] b,body[data-page="actions"] .tabs a[data-p="actions"] b{color:var(--surface)}
 .top h1{font-size:30px;font-weight:700;letter-spacing:-.01em}
 .stamp{color:var(--ink2);text-align:right}
 .lede{font-size:17px;max-width:70ch;margin:10px 0 0}
@@ -40,11 +48,12 @@ h2{font-size:19px;font-weight:700}
 <header>
   <div class="top">
     <div>
-      <h1>Signal to noise board</h1>
-      <p class="sub">How loud a named vulnerability was, against the public evidence that it was exploited.</p>
+      <h1>__H1__</h1>
+      <p class="sub">__SUB__</p>
     </div>
     <div class="stamp mono">Build __BUILD__<br>Shipped __STAMP__ UTC<br>Data pulled <span id="asof"></span></div>
   </div>
+  <nav class="tabs" aria-label="Pages"><a href="index.html" data-p="compare"><b>Compare</b> loud against proven</a><a href="actions.html" data-p="actions"><b>Act</b> what to check and do</a></nav>
 </header>
 
 <style>
@@ -59,7 +68,7 @@ h2{font-size:19px;font-weight:700}
 select{font:500 14px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 9px;max-width:100%}
 .key{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:baseline}
 </style>
-<section class="panel controls" aria-label="Controls">
+<section class="panel controls" id="controls" aria-label="Controls">
   <p class="ctlnote">Everything on this page follows these choices.</p>
   <div class="ctl"><span class="lab">Count chatter over</span>
     <div class="seg" id="win" role="group" aria-label="Chatter window">
@@ -321,10 +330,17 @@ a.sc:hover{border-color:var(--ink);color:var(--ink)}
 </section>
 
 <style>
-#surfTbl{min-width:1160px;font-size:13.5px;table-layout:fixed}
+#surfTbl{min-width:0;font-size:13.5px;table-layout:fixed}
 #surfTbl th:nth-child(1){width:14%}#surfTbl th:nth-child(2){width:16%}#surfTbl th:nth-child(3){width:27%}#surfTbl th:nth-child(4){width:29%}#surfTbl th:nth-child(5){width:14%}
 #surfTbl td,#surfTbl th{white-space:normal;padding:9px 14px 9px 0}
-#surfTbl td:first-child{min-width:150px}
+#surfTbl td{overflow-wrap:anywhere}
+@media (max-width:900px){
+  #surfTbl,#surfTbl tbody,#surfTbl tr,#surfTbl td{display:block;width:auto}
+  #surfTbl thead{display:none}
+  #surfTbl tr{border-top:2px solid var(--ink);padding:10px 0}
+  #surfTbl td{border-top:0;padding:6px 0}
+  #surfTbl td[data-h]::before{content:attr(data-h);display:block;font-size:11.5px;font-weight:600;color:var(--ink2);margin-bottom:3px}
+}
 #surfTbl ul{margin:0;padding-left:16px}#surfTbl li{margin-bottom:5px}
 #surfTbl .from{display:block;font-size:11.5px;color:var(--ink2);margin-bottom:3px}
 #surfTbl a{color:inherit}
@@ -333,7 +349,7 @@ a.sc:hover{border-color:var(--ink);color:var(--ink)}
 <section class="panel" id="doors">
   <h2>Open doors: what to check in your own environment</h2>
   <p class="sub">One row per named vulnerability. Versions and workarounds are copied from the CVE record, where "before X" is the record’s own upper bound. Settings and exposures come from the guidance sources and carry their source tag. Where a column says nothing is stated, the records do not say and this page does not guess. The list of linked sites is a prompt to look further: when another product vendor appears in it, that vendor has published about this flaw, usually because its product contains the affected part. The list is never complete.</p>
-  <div class="scroll"><table class="mini" id="surfTbl"><thead><tr><th>Vulnerability</th><th>How an attacker reaches it</th><th>Affected versions</th><th>Doors to check</th><th>Test it yourself</th></tr></thead><tbody></tbody></table></div>
+  <div><table class="mini" id="surfTbl"><thead><tr><th>Vulnerability</th><th>How an attacker reaches it</th><th>Affected versions</th><th>Doors to check</th><th>Test it yourself</th></tr></thead><tbody></tbody></table></div>
 </section>
 
 <section class="panel" id="early-tells">
@@ -347,17 +363,18 @@ a.sc:hover{border-color:var(--ink);color:var(--ink)}
 
 <style>
 .scroll{overflow-x:auto;margin-top:12px}
-table{border-collapse:collapse;width:100%;font-size:13px;min-width:1700px}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:0}
+#tbl{min-width:640px}
 th,td{text-align:left;padding:6px 10px 6px 0;border-top:1px solid var(--line);white-space:nowrap;vertical-align:top}
 thead th{border-top:0;color:var(--ink2);font-weight:500;font-size:12px}
 td.r,th.r{text-align:right}
 </style>
 <section class="panel" id="all-data">
   <h2>All the data</h2>
-  <p class="sub">Every figure on this page comes from these rows. A dash means the source has no value. An asterisk marks a vulnerability younger than the window.</p>
-  <div class="scroll"><table id="tbl"><thead><tr>
-    <th>Name</th><th>CVE</th><th>Published</th><th class="r">CVSS</th><th>On KEV</th><th>Ransomware use</th><th>SSVC exploitation</th><th>Automatable</th><th>SSVC dated</th><th>KEV due</th><th class="r">EPSS day 3</th><th class="r">EPSS now</th><th class="r">Repos in window</th><th class="r">Repos all time</th><th class="r">Issues in window</th><th class="r">Issues all time</th><th class="r">HN in window</th><th class="r">HN all time</th><th class="r">News articles</th><th>Nuclei template</th><th class="r">Metasploit modules</th><th class="r">Rungs</th><th class="r">Gap</th>
-  </tr></thead><tbody></tbody></table></div>
+  <p class="sub">Every figure on this page comes from these rows, shown as three column sets so nothing runs off the side. A dash means the source has no value. An asterisk marks a vulnerability younger than the window.</p>
+  <div class="ctl" style="margin-top:12px"><span class="lab">Show columns for</span>
+    <div class="seg" id="tview" role="group" aria-label="Column set"><button data-v="record">The record</button><button data-v="ratings">Ratings and tooling</button><button data-v="chatter">Chatter</button></div></div>
+  <div class="scroll"><table id="tbl"><thead><tr></tr></thead><tbody></tbody></table></div>
 </section>
 
 <style>
@@ -378,6 +395,8 @@ td.r,th.r{text-align:right}
 .method li{margin-bottom:5px}
 .method a{color:inherit}
 </style>
+<p class="fine" id="foot-actions" style="margin:0">This page is built from the same data and the same build as the comparison page. How the figures are worked out, the limits, and the revision log are on <a href="index.html#method" style="color:inherit">the comparison page</a>.</p>
+
 <section class="panel" id="method">
   <h2>How to read this, and where it is still weak</h2>
   <div class="method">
@@ -435,8 +454,8 @@ const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const x=document.createElement(tag); if(cls) x.className=cls; if(text!=null) x.textContent=text; return x; };
 const NS='http://www.w3.org/2000/svg';
 const sv = (tag, attrs, text) => { const x=document.createElementNS(NS,tag); for(const k in attrs) x.setAttribute(k,attrs[k]); if(text!=null) x.textContent=text; return x; };
-let state = {w:14, a:'PHP2Shell', b:'NemesIIS', c:'both', m:'date', g:'NemesIIS', r:'ALL'};
-try{ const s=JSON.parse(localStorage.getItem('snr-state')||'null'); if(s&&byName[s.a]&&byName[s.b]&&[5,14,30,'all'].includes(s.w)) state=Object.assign(state,s); if(!['both','repos','issues','hn'].includes(state.c)) state.c='both'; if(!['date','window'].includes(state.m)) state.m='date'; if(!byName[state.g]) state.g=Object.keys(PB.events)[0]; if(!['ALL','SA','IR','DF','DE'].includes(state.r)) state.r='ALL'; }catch(e){}
+let state = {w:14, a:'PHP2Shell', b:'NemesIIS', c:'both', m:'date', g:'NemesIIS', r:'ALL', v:'record'};
+try{ const s=JSON.parse(localStorage.getItem('snr-state')||'null'); if(s&&byName[s.a]&&byName[s.b]&&[5,14,30,'all'].includes(s.w)) state=Object.assign(state,s); if(!['both','repos','issues','hn'].includes(state.c)) state.c='both'; if(!['date','window'].includes(state.m)) state.m='date'; if(!byName[state.g]) state.g=Object.keys(PB.events)[0]; if(!['ALL','SA','IR','DF','DE'].includes(state.r)) state.r='ALL'; if(!['record','ratings','chatter'].includes(state.v)) state.v='record'; }catch(e){}
 const save=()=>{ try{localStorage.setItem('snr-state',JSON.stringify(state));}catch(e){} };
 
 const W = () => state.w==='all' ? Infinity : state.w;
@@ -579,11 +598,20 @@ function tells(){
   $('tellSum').textContent='Not much. The '+f.n+' that reached KEV within a week had a median day-3 EPSS of '+f.em.toFixed(2)+' (range '+f.elo.toFixed(2)+' to '+f.ehi.toFixed(2)+'). The '+nv.n+' that never reached KEV had '+nv.em.toFixed(2)+' ('+nv.elo.toFixed(2)+' to '+nv.ehi.toFixed(2)+'). Repositories by day 3 had medians of '+f.rm+' and '+nv.rm+', with ranges of '+f.rlo+' to '+f.rhi+' and '+nv.rlo+' to '+nv.rhi+'. Both ranges overlap, so neither number alone told the two groups apart this early. With groups this small, read it as a pattern and not a test.';
 }
 
+const COLS=[
+ ['Name','*','',r=>r.e.n],
+ ['CVE','record','mono',r=>r.e.cves.join(', ')],['Published','record','num',r=>r.e.pub],['CVSS','record','r num',r=>r.e.cvss==null?'\u2014':String(r.e.cvss)],
+ ['On KEV','record','num',r=>r.e.kev?r.e.kev+' (day '+r.e.kevDay+')':'\u2014'],['KEV due','record','num',r=>r.e.kevDue||'\u2014'],['Ransomware use','record','',r=>r.e.kev?(r.e.ransom?'Known':'Unknown'):'\u2014'],
+ ['Rungs','record','r num',r=>r.rg+' / 4'],['Gap','record','r num',r=>signed(r.gap)],
+ ['SSVC exploitation','ratings','',r=>r.e.expl],['Automatable','ratings','',r=>r.e.auto?'yes':'no'],['SSVC dated','ratings','num',r=>r.e.ssvcDate||'\u2014'],
+ ['EPSS day 3','ratings','r num',r=>f2(r.e.epss[3])],['EPSS now','ratings','r num',r=>f2(r.e.epssNow)],['Nuclei template','ratings','',r=>r.e.nuclei?'yes':'no'],['Metasploit modules','ratings','r num',r=>String(r.e.msfExploit+r.e.msfAux)],
+ ['Repos in window','chatter','r num',r=>nf(r.rep)+(r.part?'*':'')],['Repos all time','chatter','r num',r=>nf(r.e.days.length)],['Issues in window','chatter','r num',r=>nf(r.iss)+(r.part?'*':'')],['Issues all time','chatter','r num',r=>nf(r.e.iss.all)],
+ ['HN in window','chatter','r num',r=>r.hn===null?'\u2014':nf(r.hn)+(r.part?'*':'')],['HN all time','chatter','r num',r=>r.e.hn?nf(r.e.hn.all):'\u2014'],['News articles','chatter','r num',r=>r.e.news?nf(r.e.news.total):'\u2014']];
 function table(S){
-  const tb=$('tbl').tBodies[0]; tb.replaceChildren();
-  S.forEach(r=>{ const e=r.e, tr=el('tr');
-    const cells=[[e.n],[e.cves.join(', '),'mono'],[e.pub,'num'],[e.cvss==null?'—':String(e.cvss),'r num'],[e.kev? e.kev+' (day '+e.kevDay+')':'—','num'],[e.kev?(e.ransom?'Known':'Unknown'):'—'],[e.expl],[e.auto?'yes':'no'],[e.ssvcDate||'\u2014','num'],[e.kevDue||'\u2014','num'],[f2(e.epss[3]),'r num'],[f2(e.epssNow),'r num'],[nf(r.rep)+(r.part?'*':''),'r num'],[nf(e.days.length),'r num'],[nf(r.iss)+(r.part?'*':''),'r num'],[nf(e.iss.all),'r num'],[r.hn===null?'\u2014':nf(r.hn)+(r.part?'*':''),'r num'],[e.hn?nf(e.hn.all):'\u2014','r num'],[e.news?nf(e.news.total):'\u2014','r num'],[e.nuclei?'yes':'no'],[String(e.msfExploit+e.msfAux),'r num'],[r.rg+' / 4','r num'],[signed(r.gap),'r num']];
-    cells.forEach(([t,c])=>tr.append(el('td',c||'',t))); tb.append(tr); });
+  const cols=COLS.filter(c=>c[1]==='*'||c[1]===state.v), hr=$('tbl').tHead.rows[0], tb=$('tbl').tBodies[0]; hr.replaceChildren(); tb.replaceChildren();
+  document.querySelectorAll('#tview button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.v===state.v)));
+  cols.forEach(c=>hr.append(el('th',c[2].includes('r ')?'r':'',c[0])));
+  S.forEach(r=>{ const tr=el('tr'); cols.forEach(c=>tr.append(el('td',c[2],c[3](r)))); tb.append(tr); });
 }
 
 function lede(S){
@@ -678,6 +706,7 @@ function attacked(){
     tr.append(c4);
     const c5=el('td'); if(e.nucleiPath){ const a=el('a',null,'Nuclei template'); a.href='https://github.com/projectdiscovery/nuclei-templates/blob/main/'+e.nucleiPath; a.rel='noopener'; c5.append(a, document.createTextNode(' (tests over '+e.nucleiPath.split('/')[0]+')')); } else c5.append(document.createTextNode(e.nuclei?'Nuclei template exists':'No Nuclei template'));
     c5.append(el('br')); c5.append(document.createTextNode((e.msfNames&&e.msfNames.length)?'Metasploit: ':'No Metasploit module')); if(e.msfNames&&e.msfNames.length){ const m=el('span','mono',e.msfNames.map(x=>x.replace(/^(exploit|auxiliary)_/,'$1/')).join(', ')+((e.msfExploit+e.msfAux)>e.msfNames.length?' and more':'')); c5.append(m); } tr.append(c5);
+    [null,'How an attacker reaches it','Affected versions','Doors to check','Test it yourself'].forEach((h,i)=>{ if(h) tr.children[i].setAttribute('data-h',h); });
     tb.append(tr); });
 }
 const PI={c:0,pub:1,age:2,5:3,14:4,30:5,all:6,kd:7,ransom:8,auto:9,prod:10,named:11};
@@ -782,6 +811,7 @@ $('popMiss').textContent=D.popMissing?D.popMissing+' candidate'+(D.popMissing===
 { const x=D.extra||{hn:{ok:0,failed:['not fetched in this build']},news:{ok:0,failed:['not fetched in this build'],outsideWindow:0,windowDays:0}}; const recent=x.news.ok+x.news.failed.length;
   $('extraStatus').textContent='This build: Hacker News returned data for '+x.hn.ok+' of '+N+' names'+(x.hn.failed.length?' ('+x.hn.failed[0]+')':'')+'. News articles are requested from GDELT for names published in the last '+x.news.windowDays+' days ('+recent+' of '+N+'); '+x.news.ok+' returned data'+(x.news.failed.length?'. Not available: '+x.news.failed.join('; ')+'. No news figure is shown where the request failed':'')+'.'; }
 $('asof').textContent=D.asOf; $('nEv').textContent=N; $('nEv2').textContent=N; $('kevV').textContent=D.kevVersion; $('epssD').textContent=D.epssDate;
+document.querySelectorAll('#tview button').forEach(b=>b.addEventListener('click',()=>{ state.v=b.dataset.v; save(); render(); }));
 let rt; window.addEventListener('resize',()=>{ clearTimeout(rt); rt=setTimeout(render,150); });
 render();
 </script>

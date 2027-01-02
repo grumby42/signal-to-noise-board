@@ -30,13 +30,13 @@ jobs:
         run: python3 pipeline/refresh.py
       - name: Refuse to publish a broken page
         run: |
-          if grep -q '__DATA__\|__PLAYBOOKS__\|__CHANGELOG__\|__BUILD__\|__STAMP__' index.html; then echo "placeholder left in page"; exit 1; fi
+          if grep -q '__DATA__\|__PLAYBOOKS__\|__CHANGELOG__\|__BUILD__\|__STAMP__\|__PAGE__\|__TITLE__\|__H1__' index.html actions.html; then echo "placeholder left in page"; exit 1; fi
           python3 -c "import json;d=json.load(open('pipeline/data.json'));assert len(d['events'])==len(json.load(open('pipeline/events.json')));assert len(d['pop'])>900"
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html pipeline/data.json pipeline/changelog.json
+          git add index.html actions.html pipeline/data.json pipeline/changelog.json
           git diff --cached --quiet && exit 0
           git commit -m "Data refresh $(grep -o 'SNR-[0-9]*-[0-9]*Z' index.html | sort | tail -1)"
           git pull --rebase --quiet
